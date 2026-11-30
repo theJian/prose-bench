@@ -28,28 +28,34 @@ If the PR already has a human `clean` comment, go directly to acceptance.
 
 1. **Update the skill.** Address the current goal and feedback with reusable
    guidance. Consult accepted learning history and validate the skill package.
-2. **Test in a fresh session.** Reset target paths under `projects/` to a clean
-   baseline before a fresh trial, stage your skill edits
+2. **Test in a fresh session.** Reset and clean target paths under `projects/`
+   to a clean baseline before a fresh trial (`git checkout -- <targets>` and
+   `git clean -fd -- <targets>`), stage your skill edits
    (`git add .agents/skills/as-prose/`), and note `git rev-parse HEAD`. Spawn a
    fresh clean-context subagent using only the fixed neutral prompt below and
-   specific paths under `projects/` (or `projects/` for a full run).
+   the target path(s) under `projects/`. Run multi-project trials sequentially,
+   one project per fresh subagent, rather than concurrently.
 3. **Verify scope and evaluate.** When the subagent returns, verify `HEAD` is
-   unchanged and `git status --short` shows no unstaged changes outside the
-   requested `projects/` targets. Out-of-scope edits or unexpected commits fail
-   the trial and must be reported without silently discarding them. Inspect
-   `git diff projects/` (and any untracked files) alongside the returned
-   summary. Decide whether the current issue is resolved using the goal, human
-   feedback, and accepted learnings; report evidence and gaps. A completed run
-   only means the trial finished. If the issue persists, reset `projects/`,
-   revise the skill, stage `.agents/skills/as-prose/`, and run a new fresh
-   subagent. Never hand-edit project output or coach the next test with extra
-   instructions. Report operational blockers instead of inventing a pass.
-4. **Publish when satisfied.** Reset `projects/` to a clean baseline and run a
-   final fresh test session on all projects under `projects/`. Commit skill
-   changes and generated project edits separately with conventional, atomic
-   commits; push as work progresses. Open or update a **draft PR** containing
-   the goal, direct `projects/` diffs, validation evidence, limitations, and
-   feedback links.
+   unchanged and `git status --short` shows no unstaged or untracked changes
+   outside the requested `projects/` targets. Out-of-scope edits or unexpected
+   commits fail the trial and must be reported without silently discarding
+   them. Inspect `git diff projects/` (and any untracked files) alongside the
+   returned summary. Decide whether the current issue is resolved using the
+   goal, human feedback, and accepted learnings; report evidence and gaps. A
+   completed run only means the trial finished. If the issue persists, reset
+   and clean `projects/` (`git checkout -- projects/` and
+   `git clean -fd -- projects/`), revise the skill, stage
+   `.agents/skills/as-prose/`, and run a new fresh subagent. Never hand-edit
+   project output or coach the next test with extra instructions. Report
+   operational blockers instead of inventing a pass.
+4. **Publish when satisfied.** Reset and clean `projects/` to a clean baseline
+   (`git checkout -- projects/` and `git clean -fd -- projects/`), stage your
+   final skill edits, and run fresh test sessions sequentially across every
+   project directory under `projects/` (one fresh subagent per project,
+   verifying `HEAD` and scope after each). Commit skill changes and generated
+   project edits separately with conventional, atomic commits; push as work
+   progresses. Open or update a **draft PR** containing the goal, direct
+   `projects/` diffs, validation evidence, limitations, and feedback links.
 5. **Wait for human feedback.** Return the PR URL and await its human comments.
    Feed new feedback into this same editor session and repeat from step 1 on the
    same branch. Do not start a new editor session or discard the current goal.
@@ -72,8 +78,8 @@ If the PR already has a human `clean` comment, go directly to acceptance.
 
 ## Fixed runner prompt
 
-Pass only this prompt (with `<targets>` replaced by paths under `projects/`,
-defaulting to `projects/`) to each fresh test subagent:
+Pass only this prompt (with `<targets>` replaced by the target project path(s)
+under `projects/`) to each fresh test subagent:
 
 ```text
 You are the isolated as-prose test runner, not the skill editor.
