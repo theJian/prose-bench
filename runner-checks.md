@@ -3,7 +3,7 @@
 This file is for a fresh test session, not the persistent skill editor. Apply
 the current repository skill to the requested paths in place and follow its
 internal implementation/reviewer workflow. Do not edit the skill, start the
-editor loop, commit, push, or manage PRs. Do not read the editor's human
+editor loop, stage files, commit, push, or manage PRs. Do not read the editor's human
 feedback or `learnings.md`.
 
 ## Project checks
@@ -27,7 +27,9 @@ Python docstrings. Explain and validate structural changes separately.
   appropriate to the project and report what ran.
 
 Keep build artifacts and test data in disposable locations. Compare behavior
-with the branch's starting point and report failed or skipped checks.
+with the project files supplied at the start of this trial. Capture any
+before-edit evidence you need before applying the skill. Report failed or
+skipped checks.
 
 Return a concise description of the generated explanations, changed paths,
 verification outcomes, limitations, and operational blockers. The editor will

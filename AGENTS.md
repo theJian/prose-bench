@@ -26,36 +26,41 @@ If the PR already has a human `clean` comment, go directly to acceptance.
 
 ## Editor loop
 
-1. **Update the skill.** Address the current goal and feedback with reusable
-   guidance. Consult accepted learning history and validate the skill package.
-2. **Test in a fresh session.** Reset and clean target paths under `projects/`
-   to a clean baseline before a fresh trial (`git checkout -- <targets>` and
-   `git clean -fd -- <targets>`), stage your skill edits
-   (`git add .agents/skills/as-prose/`), and note `git rev-parse HEAD`. Spawn a
-   fresh clean-context subagent using only the fixed neutral prompt below and
-   the target path(s) under `projects/`. Run multi-project trials sequentially,
-   one project per fresh subagent, rather than concurrently.
-3. **Verify scope and evaluate.** When the subagent returns, verify `HEAD` is
-   unchanged and `git status --short` shows no unstaged or untracked changes
-   outside the requested `projects/` targets. Out-of-scope edits or unexpected
-   commits fail the trial and must be reported without silently discarding
-   them. Inspect `git diff projects/` (and any untracked files) alongside the
-   returned summary. Decide whether the current issue is resolved using the
-   goal, human feedback, and accepted learnings; report evidence and gaps. A
-   completed run only means the trial finished. If the issue persists, reset
-   and clean `projects/` (`git checkout -- projects/` and
-   `git clean -fd -- projects/`), revise the skill, stage
-   `.agents/skills/as-prose/`, and run a new fresh subagent. Never hand-edit
-   project output or coach the next test with extra instructions. Report
-   operational blockers instead of inventing a pass.
-4. **Publish when satisfied.** Reset and clean `projects/` to a clean baseline
-   (`git checkout -- projects/` and `git clean -fd -- projects/`), stage your
-   final skill edits, and run fresh test sessions sequentially across every
-   project directory under `projects/` (one fresh subagent per project,
-   verifying `HEAD` and scope after each). Commit skill changes and generated
-   project edits separately with conventional, atomic commits; push as work
-   progresses. Open or update a **draft PR** containing the goal, direct
-   `projects/` diffs, validation evidence, limitations, and feedback links.
+Record the commit containing the original project inputs as `baseline` when
+the experiment starts. For an existing PR, recover the recorded SHA or identify
+the starting commit before its first generated project edits. Use that same
+SHA for every trial, including later PR feedback rounds.
+
+1. **Define success and update the skill.** Before editing, write down what a
+   reader should be able to do and where the previous output fell short. Use
+   the human feedback and PR diff when they demonstrate the problem. Otherwise
+   run the current skill on the same target using steps 2 and 3 for a comparison.
+   Keep the criterion in the editor session. Consult accepted learnings, edit
+   the skill with reusable guidance, and validate the package.
+2. **Test in a fresh session.** Preserve unrelated work, using a separate
+   worktree if needed. Restore the target's tracked files from the pinned
+   commit (`git restore --source="$baseline" --worktree -- <target>`) and
+   remove leftover files created by earlier trials, including generated files
+   that became untracked during restoration. Stage only the skill edits
+   (`git add .agents/skills/as-prose/`) and verify the skill has no unstaged
+   or untracked files. Record `git rev-parse HEAD`, `git write-tree` (the
+   staged file tree), and any existing changes outside the target. Give each
+   fresh runner only the fixed prompt and its target. Run projects sequentially,
+   one project per fresh subagent.
+3. **Verify scope and evaluate.** After each runner, check that HEAD and the
+   staged tree still match the recorded values, and that the runner left all
+   paths outside its target as it found them, including earlier runners'
+   output. Report unexpected changes as a failed trial and preserve the evidence.
+   Read `git diff "$baseline" -- <target>`, inspect any untracked output, and
+   compare the result with the previous output, the reader criterion, and
+   accepted regression checks. Report evidence, gaps, and operational blockers.
+   If the issue persists, revise the skill and repeat from the same inputs.
+   Never hand-edit generated output or coach a runner.
+4. **Publish when satisfied.** Repeat steps 2 and 3 for every project under
+   `projects/` with the final skill. Commit skill changes and generated project
+   edits separately with conventional, atomic commits and push as work progresses.
+   Open or update a **draft PR** with the goal, baseline SHA, direct project
+   diffs, validation evidence, limitations, and feedback links.
 5. **Wait for human feedback.** Return the PR URL and await its human comments.
    Feed new feedback into this same editor session and repeat from step 1 on the
    same branch. Do not start a new editor session or discard the current goal.
