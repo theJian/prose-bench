@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ $# != 1 ]]; then
+  echo "Usage: scripts/prepare-trial <project-name or projects/name>" >&2
+  exit 2
+fi
+
+cd "$(dirname "$0")/.."
+name=${1#projects/}
+case "$name" in
+  ''|.|..|*/*) echo "Expected a single project name" >&2; exit 2 ;;
+esac
+target="projects/$name"
+main=$(git rev-parse --verify refs/heads/main)
+if [[ $(git cat-file -t "$main:$target" 2>/dev/null) != tree ]]; then
+  echo "Project missing on main: $target" >&2
+  exit 2
+fi
+
+git --literal-pathspecs restore --source="$main" --staged --worktree -- "$target"
+git --literal-pathspecs clean -ffdx -- "$target"

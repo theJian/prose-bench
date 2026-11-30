@@ -4,7 +4,7 @@ Small, working projects for evaluating `as-prose`. Each project has multiple
 runtime source units.
 
 The skill lives in [.agents/skills/as-prose/](.agents/skills/as-prose/).
-See [AGENTS.md](AGENTS.md) for the improvement workflow: update the skill,
+See [editor-workflow.md](editor-workflow.md) for the improvement workflow: update the skill,
 apply it directly to projects under `projects/`, and open a PR for
 human review. The PR shows the skill's in-place source changes as a normal diff.
 
