@@ -1,8 +1,9 @@
 # Improving as-prose
 
 Start with a reader problem a human wants to solve with
-[as-prose](.agents/skills/as-prose/SKILL.md). Keep the same editor session
-through trials and human review.
+[as-prose](.agents/skills/as-prose/SKILL.md). Work in a linked Git worktree
+on a separate branch throughout the experiment.
+Keep the same editor session through trials and human review.
 
 ## Editor loop
 
