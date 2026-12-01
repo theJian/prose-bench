@@ -29,10 +29,9 @@ force-push, or fix unrelated benchmark bugs.
 
 ## Human review and acceptance
 
-Before requesting review, apply the same final skill revision to every project
-under `projects/`. Show the changes in a draft PR and share its URL. The human
-reviewer checks whether the edited projects still work. Use their feedback to
-guide the next revision.
+For human review, present the output of the final skill revision for every
+project under `projects/` in a draft PR. Share its URL. Use the reviewer’s
+feedback to guide the next revision.
 
 Only a human’s explicit `clean` accepts the revision they reviewed. Once that
 revision is accepted, leave its PR and branch untouched. Never merge the PR.
