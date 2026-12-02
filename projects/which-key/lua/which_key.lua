@@ -1,3 +1,20 @@
+-- Which-key shows available continuations for Neovim mappings. For each
+-- buffer and mode, it indexes global and buffer-local mappings by prefix.
+-- A local mapping wins when both define the same sequence. attach() adds
+-- buffer-local triggers on first keys with only longer mappings. It leaves
+-- native entry keys such as count digits and the 'd' operator available.
+--
+-- Fast sequences resolve in Neovim. With 'timeout' enabled, Neovim can run
+-- a trigger after waiting 'timeoutlen' milliseconds. Which-key can show a
+-- hint float if the trigger still needs to wait for another key.
+-- At an exact mapping or an unlisted continuation, it replays the sequence
+-- through Neovim for native mapping or command resolution. Replay temporarily
+-- removes the trigger to avoid recursion. A SafeState refresh restores
+-- eligible triggers in the current buffer.
+--
+-- setup() enables automatic hints, refresh() picks up mapping changes,
+-- show() starts hint input for a prefix, and disable() removes the integration.
+
 local M = {}
 local api, fn = vim.api, vim.fn
 local defaults = {
@@ -228,6 +245,7 @@ end
 
 local function attach(buf, mapping_mode, index)
 	for key, child in pairs(index.root.children) do
+		-- Leave native count, register, cancel, operator, replace, and macro keys available.
 		local unsafe = key:match '^[0-9"\27]$' or key == raw '<C-c>' or (mapping_mode == 'n' and key:match '^[dcyrq@]$')
 		if not child.map and next(child.children) and not unsafe then
 			local callback = function()
@@ -254,6 +272,9 @@ local function attach(buf, mapping_mode, index)
 	end
 end
 
+-- Rebuild the current buffer's index and triggers. Call after adding or
+-- removing mappings at runtime. During hint input or replay, refresh is
+-- deferred and uses whichever buffer is current when it runs.
 function M.refresh()
 	if not state.enabled then
 		return
@@ -301,6 +322,13 @@ replay = function(active)
 	api.nvim_feedkeys((active.temporary and raw '<C-o>' or '') .. context .. active.prefix, 'mi', false)
 end
 
+-- Handle prefix as input in the current buffer. Use Neovim key notation,
+-- such as '<leader>w'. An exact or unlisted prefix is queued for replay
+-- immediately, which can run a mapping or built-in command.
+-- An incomplete mapped prefix can wait synchronously for more keys. Changing
+-- buffers, windows, tabs, or mapping modes cancels the wait, as does disable().
+-- One module-wide session owns hint input and the float. Calls are ignored
+-- while a session is active or hints are disabled for the current mode.
 function M.show(prefix)
 	local mapping_mode = mode()
 	if not state.enabled or state.active or not vim.tbl_contains(state.opts.modes, mapping_mode) then
@@ -367,6 +395,8 @@ function M.show(prefix)
 	end
 end
 
+-- Cancel pending hint input and remove the triggers, autocommands, and hint
+-- buffer. Trigger removal checks callback identity so user replacements survive.
 function M.disable()
 	cancel()
 	for buf in pairs(state.caches) do
@@ -381,6 +411,16 @@ function M.disable()
 	state = { caches = {}, generation = state.generation + 1 }
 end
 
+-- Enable hints after defining your mappings. Calling setup again tears down
+-- the previous configuration before validating the new options.
+--
+-- The supported values for modes are Normal ('n') and Visual ('x'). Both
+-- are enabled by default.
+-- groups maps key sequences such as '<leader>w' to labels for those prefixes.
+-- max_height counts rows including the title (minimum 2). min_column_width
+-- is the target minimum width of a hint column in screen cells (minimum 8).
+-- page_down and page_up each take one key in Neovim notation. They switch pages
+-- when the panel has multiple pages and the key is free at the current prefix.
 function M.setup(opts)
 	M.disable()
 	state.opts = vim.tbl_deep_extend('force', defaults, opts or {})

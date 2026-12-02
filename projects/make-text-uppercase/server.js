@@ -1,3 +1,12 @@
+/*
+ * Serves the uppercase converter at http://localhost:3000. Express serves files
+ * from express/ and falls back to express/index.html, including for missing
+ * assets. On Submit, express/script.js uppercases the textarea contents in the
+ * browser.
+ *
+ * Run npm install and npm start from this directory. Express resolves the
+ * static file root relative to the server's working directory.
+ */
 const http = require('http');
 const express = require('express');
 const path = require('path');
