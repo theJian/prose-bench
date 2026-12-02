@@ -20,7 +20,7 @@ A fact earns space when it helps a reader choose, call, interpret, or safely cha
 
 ## Write the module overview
 
-Every module implementing application or library runtime behavior needs a leading doc comment or docstring, placed according to language conventions and required headers. Tests, type-only declarations, re-export-only files, static configuration, and data-only files do not need ceremonial overviews; document useful constraints locally.
+Use a leading overview when readers need a map of a module's responsibility, public interface, or collaborations. Omit it when the filename, declarations, or short implementation already give readers what they need. For a file often opened on its own, a one-line purpose can supply context that otherwise lives in its caller. For example, `/* Layout for the text converter page. */` can identify a stylesheet whose few rules are already clear on sight. Document load order or other dependencies only where readers need that information to use or change the code correctly. Follow language conventions and preserve required headers.
 
 Help the reader answer these questions in order, without enforcing a fixed set of headings:
 
