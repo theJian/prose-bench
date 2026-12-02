@@ -1,3 +1,10 @@
+-- Run `nvim -u projects/which-key/init.lua` from the repository root to try
+-- which-key with the local module and a handful of Normal-mode mappings.
+-- Space is the leader. Set it before defining the mappings and configuring
+-- which-key so `<leader>` expands the same way in both places. Use Space then
+-- w to see the window actions. The mappings supply the actions and their
+-- descriptions, and the groups below supply names for their shared prefixes.
+
 vim.o.loadplugins = false
 vim.opt.runtimepath:prepend(vim.fn.fnamemodify(debug.getinfo(1, 'S').source:sub(2), ':p:h'))
 vim.g.mapleader = ' '

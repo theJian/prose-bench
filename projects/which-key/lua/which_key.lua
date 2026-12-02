@@ -1,3 +1,32 @@
+-- Show the next keys for existing Neovim mappings in a non-focusable popup.
+-- Refresh indexes global and buffer-local mappings by mode for the current
+-- editing buffer. Local mappings take precedence for the same key sequence.
+-- The module installs a temporary buffer-local callback on a first key if
+-- it starts a longer mapping and has no exact mapping of its own. Keys
+-- reserved for native input such as counts, registers, and operators are
+-- skipped.
+--
+-- Automatic callback timing follows Neovim's mapping resolution, including
+-- its timeout for ambiguous sequences. Calling show() starts the read
+-- synchronously.
+-- The popup offers next keys only when the read needs more input. On an
+-- exact mapping, which-key hands control to Neovim even if longer mappings
+-- share that prefix. Replay detaches the original first-key callback and
+-- feeds the collected keys to Neovim. After replay, SafeState refreshes
+-- whichever buffer is current. If replay switched buffers, BufEnter
+-- schedules a refresh when the original buffer is entered again.
+--
+-- Leaving the window, tab, or buffer cancels the prompt, as does leaving
+-- the Normal or Visual mapping mode it started in. Only one prompt can
+-- read input at a time.
+--
+-- Start with require('which_key').setup(opts) to enable hints and register
+-- automatic refresh events. The module also exports
+--   refresh()     Rebuild the current buffer's index after mapping changes.
+--   show(prefix)  Take a prefix in Neovim key notation and read continuations
+--                 before dispatching keys through Neovim.
+--   disable()     Remove the module's callbacks, event handlers, and popup.
+
 local M = {}
 local api, fn = vim.api, vim.fn
 local defaults = {
@@ -20,6 +49,7 @@ local function tokens(keys)
 	local result, i = {}, 1
 	while i <= #keys do
 		local start = i
+		-- A modifier marker and its following key form one index entry.
 		if keys:byte(i) == 128 and keys:byte(i + 1) == 252 then
 			i = i + 3
 		end
@@ -187,6 +217,7 @@ local function render(active, node)
 			local item = items[(active.page - 1) * size + (col - 1) * rows + row]
 			if item then
 				local text = fit(item.key .. '  ' .. item.text, cell - 2)
+				-- Extmarks take byte offsets. Column padding uses screen cells.
 				highlights[#highlights + 1] = { row, #line, #line + math.min(#item.key, #text) }
 				line = line .. text .. string.rep(' ', cell - fn.strdisplaywidth(text))
 			end
@@ -228,6 +259,8 @@ end
 
 local function attach(buf, mapping_mode, index)
 	for key, child in pairs(index.root.children) do
+		-- Leave counts, registers, cancellation keys, and selected
+		-- Normal-mode commands such as operators and macros to Neovim.
 		local unsafe = key:match '^[0-9"\27]$' or key == raw '<C-c>' or (mapping_mode == 'n' and key:match '^[dcyrq@]$')
 		if not child.map and next(child.children) and not unsafe then
 			local callback = function()
@@ -254,6 +287,11 @@ local function attach(buf, mapping_mode, index)
 	end
 end
 
+--- Rebuild the index and prefix callbacks for the current editing buffer.
+--- Call after adding or removing mappings outside the events in setup()
+--- to update the automatic triggers.
+--- An active prompt or replay defers the rebuild until cancellation or
+--- Neovim's SafeState event. Calls while disabled have no effect.
 function M.refresh()
 	if not state.enabled then
 		return
@@ -291,6 +329,7 @@ local function request_refresh()
 end
 
 replay = function(active)
+	-- Remove the first-key callback so remapping uses the native mappings.
 	detach(active.buf, active.mode, tokens(active.prefix)[1])
 	state.replaying = true
 	local context = (active.register ~= '"' and '"' .. active.register or '')
@@ -301,6 +340,17 @@ replay = function(active)
 	api.nvim_feedkeys((active.temporary and raw '<C-o>' or '') .. context .. active.prefix, 'mi', false)
 end
 
+--- Continue from a prefix in Neovim key notation, such as '<leader>w'.
+--- Rebuilds the current editing buffer's index and callbacks before reading.
+--- Reads synchronously until it reaches an exact mapping, runs out of
+--- indexed continuations, or detects macro playback. Neovim then receives
+--- the collected keys with the current count and register. An unknown
+--- starting prefix is replayed immediately.
+--- Escape and Ctrl-C cancel the prompt. If the starting buffer is still
+--- current, the cancellation key is fed back to Neovim. A keyboard interrupt
+--- reported by the input call is treated as Escape.
+--- Calls while disabled, outside an enabled mode, or during another prompt
+--- have no effect.
 function M.show(prefix)
 	local mapping_mode = mode()
 	if not state.enabled or state.active or not vim.tbl_contains(state.opts.modes, mapping_mode) then
@@ -367,6 +417,9 @@ function M.show(prefix)
 	end
 end
 
+--- Cancel any prompt and remove the module's event handlers and popup buffer.
+--- Delete a prefix mapping only while it still points to the installed
+--- callback, so a mapping that replaced it survives.
 function M.disable()
 	cancel()
 	for buf in pairs(state.caches) do
@@ -381,6 +434,18 @@ function M.disable()
 	state = { caches = {}, generation = state.generation + 1 }
 end
 
+--- Enable hints with optional settings. Set mapleader before defining
+--- mappings and calling setup() with '<leader>' group prefixes.
+--- modes supports Normal ('n') and Visual ('x') and defaults to both. groups
+--- maps prefixes in Neovim key notation to branch labels and popup titles.
+--- Mapping descriptions label exact actions. max_height is in rows including
+--- the title (default 12, minimum 2). min_column_width guides layout in screen
+--- cells (default 30, minimum 8).
+--- page_down and page_up default to '<C-d>' and '<C-u>'.
+--- A mapped continuation takes precedence over a paging shortcut.
+--- Setup disables the previous instance before it validates the options.
+--- The current buffer is indexed immediately. The registered events schedule
+--- later refreshes as buffers, filetypes, and mapping providers change.
 function M.setup(opts)
 	M.disable()
 	state.opts = vim.tbl_deep_extend('force', defaults, opts or {})
