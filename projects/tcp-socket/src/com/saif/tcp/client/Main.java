@@ -24,8 +24,8 @@ public class Main {
      * another input line.
      *
      * @param args unused command-line arguments
-     * @throws java.util.NoSuchElementException if standard input ends before
-     *         the user enters {@code exit}
+     * @throws java.util.NoSuchElementException if the client requests
+     *         another console line after standard input is exhausted
      */
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);

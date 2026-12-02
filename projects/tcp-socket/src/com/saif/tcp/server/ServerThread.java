@@ -11,7 +11,8 @@ import java.net.Socket;
  * Pass the accepted socket to {@link #ServerThread(Socket)} and call the
  * inherited {@link #start()} to run the session in its own thread. The
  * worker owns the socket, echoes input lines until the client sends
- * lowercase {@code exit}, and attempts to close it when {@link #run()} exits.
+ * lowercase {@code exit}, and attempts to close the socket when the session
+ * ends. See {@link #run()} for how peer EOF affects the echo loop.
  */
 public class ServerThread extends Thread {
     private Socket socket;

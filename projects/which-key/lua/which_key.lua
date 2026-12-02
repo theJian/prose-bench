@@ -2,8 +2,9 @@
 --- your mappings, call `require('which_key').setup()` to get started. The module
 --- indexes global and buffer-local mappings by buffer and mode, with local
 --- mappings taking precedence. For eligible first keys it adds buffer-local
---- callbacks. Exact first-key mappings take precedence over hints. Selected
---- native starters such as counts, registers, and operators bypass hints.
+--- callbacks. If the index contains an exact first-key mapping, the module
+--- leaves that key to Neovim. Selected native starters such as counts,
+--- registers, and operators also bypass hints.
 ---
 --- Neovim's mapping resolution can delay a first-key callback for
 --- `timeoutlen` while waiting for a longer mapping. When the callback fires,

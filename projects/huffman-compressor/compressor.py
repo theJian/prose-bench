@@ -14,8 +14,9 @@ in empirical entropy between the trimmed source and the emitted bits.
 
 import math
 def compress(ifile, codes, ofile):
-    """Use `codes` to write literal `0` and `1` characters to `ofile`.
+    """Overwrite `ofile` with literal `0` and `1` characters.
 
+    `ifile` is the source text path. `codes` is the existing codebook path.
     The final space in each table row separates the symbol from its code.
     For example, each ␠ below stands for one literal space.
 
