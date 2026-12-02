@@ -1,3 +1,11 @@
+/**
+ * Serve the uppercase converter on port 3000. Run `npm start` from the
+ * project directory so Express can resolve the relative `express` asset
+ * directory. Open `http://localhost:3000/` so the page's relative asset URLs
+ * resolve at the site root. Requests that fall through the static middleware
+ * receive `express/index.html`, which loads `script.js` to convert the text
+ * in the browser.
+ */
 const http = require('http');
 const express = require('express');
 const path = require('path');

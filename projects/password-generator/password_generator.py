@@ -1,3 +1,10 @@
+"""Generate random strings from selected ASCII character groups.
+
+Create a `PasswordGenerator` and call its `generate_random_password`
+method with one or more groups enabled. The Tkinter app in main.py passes
+its checkbox selections and displays the returned string directly.
+"""
+
 import string
 import random
 import sys
@@ -7,6 +14,20 @@ class PasswordGenerator:
         pass
 
     def generate_random_password(self, min_length=8, max_length=16, fixed_length=8, lowercase=False, uppercase=False, digits=False, special_characters=False):
+        """Draw a length from `min_length` through `max_length`, inclusive.
+
+        Use nonnegative integer bounds for a requested string length.
+        A draw of zero or less produces an empty string with any flags.
+
+        The flags add lowercase letters, uppercase letters, digits, or
+        punctuation to a shared pool. Characters are sampled with replacement
+        using the non-cryptographic `random` module. An enabled group can be
+        absent from the result. `fixed_length` is accepted and ignored.
+
+        Returns the generated string, or `"Error: No options selected"`
+        when generation raises, including reversed bounds or an empty
+        pool for a positive length.
+        """
 
         try:
             string_size = random.randint(min_length, max_length)

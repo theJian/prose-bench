@@ -1,3 +1,11 @@
+"""Show a Tkinter window that generates passwords from checkbox selections.
+
+Run this file to open the window. Toggling any of the four checkboxes calls
+`get_password`. It reads the selected character groups, asks a new
+`PasswordGenerator` for a result, and displays the returned string in the
+label. The window and event loop also start on import.
+"""
+
 import tkinter as tk
 from password_generator import PasswordGenerator
 

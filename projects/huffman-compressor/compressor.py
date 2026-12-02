@@ -1,5 +1,31 @@
+"""Encode text as a stream of Huffman bits using an existing codebook.
+
+Run this script and answer its prompts with a source text path, an existing
+codebook path, and a compressed output path. For the second prompt, give
+the codebook already saved by huffman.cpp. The prompts also run on import.
+Supply the same codebook and the resulting bit stream to decompressor.py.
+Compression strips the source at both ends and drops punctuation and any
+symbols missing from the codebook. Decoding recovers the retained symbols
+in uppercase.
+
+`compress` writes the bit stream and calls `entropy` to print the difference
+in empirical entropy between the trimmed source and the emitted bits.
+"""
+
 import math
 def compress(ifile, codes, ofile):
+    """Use `codes` to write literal `0` and `1` characters to `ofile`.
+
+    The final space in each table row separates the symbol from its code.
+    For example, each ␠ below stands for one literal space.
+
+        A␠1
+        ␠␠0
+
+    The second row gives the space character the code 0. Input from `ifile`
+    is stripped at both ends. Only letters and whitespace with an uppercase
+    form in the table contribute bits.
+    """
     symbol_codes = {}
     with open(codes, 'r') as f:
         for line in f:
@@ -21,6 +47,7 @@ def compress(ifile, codes, ofile):
         f.write(compressed)
     entropy(itext,compressed)
 def entropy(a,b):
+    """Print the entropy of sequence `a` minus that of `b`, in bits per symbol."""
     D = {}
     E = {}
     for i in a:

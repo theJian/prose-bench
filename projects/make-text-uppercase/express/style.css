@@ -1,3 +1,7 @@
+/*
+ * Adjust the converter layout after Bootstrap loads in index.html.
+ * Center the heading and add spacing around the input group and button.
+ */
 h1 {
     text-align: center;
 }

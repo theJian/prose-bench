@@ -6,13 +6,33 @@ import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.net.Socket;
 
+/**
+ * Handle one connection for the TCP echo listener in {@link Main}.
+ * Pass the accepted socket to {@link #ServerThread(Socket)} and call the
+ * inherited {@link #start()} to run the session in its own thread. The
+ * worker owns the socket and attempts to close it when {@link #run()} exits.
+ */
 public class ServerThread extends Thread {
     private Socket socket;
 
+    /**
+     * Take responsibility for the lifetime of the accepted socket.
+     *
+     * @param socket connected client socket
+     */
     public ServerThread(Socket socket) {
         this.socket = socket;
     }
 
+    /**
+     * Echo each input line. Send lowercase {@code exit} to end the session
+     * without a reply. Other casings depend on the JVM's default locale.
+     * Reaching EOF alone leaves the loop attempting to echo literal {@code null}.
+     *
+     * Stream setup and read exceptions are logged. {@link PrintWriter}
+     * records write failures internally and the worker never checks them.
+     * The {@code finally} block attempts to close the socket.
+     */
     @Override
     public void run() {
         try {
