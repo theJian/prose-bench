@@ -4,9 +4,9 @@ Run this script and answer its prompts with a source text path, an existing
 codebook path, and a compressed output path. For the second prompt, give
 the codebook already saved by huffman.cpp. The prompts also run on import.
 Supply the same codebook and the resulting bit stream to decompressor.py.
-Compression strips the source at both ends and drops punctuation and any
-symbols missing from the codebook. Decoding recovers the retained symbols
-in uppercase.
+Compression strips whitespace from both ends and keeps only letters and
+whitespace with a code after uppercasing. Decoding recovers those retained
+symbols in uppercase.
 
 `compress` writes the bit stream and calls `entropy` to print the difference
 in empirical entropy between the trimmed source and the emitted bits.

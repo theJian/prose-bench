@@ -20,9 +20,12 @@ public class Main {
     /**
      * Read requests from standard input and print responses to standard
      * output. A socket read timeout of five seconds ends the session with
-     * a diagnostic.
+     * a diagnostic. Socket EOF prints {@code null} and prompts for
+     * another input line.
      *
      * @param args unused command-line arguments
+     * @throws java.util.NoSuchElementException if standard input ends before
+     *         the user enters {@code exit}
      */
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);

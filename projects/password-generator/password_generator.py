@@ -1,8 +1,9 @@
 """Generate random strings from selected ASCII character groups.
 
 Create a `PasswordGenerator` and call its `generate_random_password`
-method with one or more groups enabled. The Tkinter app in main.py passes
-its checkbox selections and displays the returned string directly.
+method with one or more groups enabled. It returns the sampled string or
+an error message. The Tkinter app in main.py passes its checkbox selections
+and displays either result unchanged.
 """
 
 import string

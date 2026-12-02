@@ -426,15 +426,16 @@ end
 --- Enable hints and index the current buffer. Omit `opts` for the defaults.
 --- - `modes` supports Normal (`'n'`) and Visual (`'x'`) and defaults to both.
 --- - `groups` maps prefixes in Neovim key notation to display labels.
---- - `max_height` is the maximum panel height in rows including the title
----   (default 12, minimum 2). `min_column_width` is in screen cells
----   (default 30, minimum 8).
+--- - Use whole numbers for the panel dimensions. `max_height` is in rows
+---   including the title (default 12, minimum 2). `min_column_width` is
+---   in screen cells (default 30, minimum 8).
 --- - `page_down` and `page_up` default to `'<C-d>'` and `'<C-u>'`. Use one key
 ---   in Neovim notation for each. A key pages only when the current prefix
 ---   has no mapping continuation for that key.
 ---
 --- Calling setup again tears down the previous instance before validating
---- the new options. Invalid dimensions or modes raise with hints disabled.
+--- the new options. Dimensions below the minima and unsupported modes
+--- raise with hints disabled.
 function M.setup(opts)
 	M.disable()
 	state.opts = vim.tbl_deep_extend('force', defaults, opts or {})

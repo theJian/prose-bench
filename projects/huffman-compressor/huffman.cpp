@@ -5,7 +5,7 @@
  * output before it reads the training text. Supply a readable training file
  * with at least two distinct symbols after filtering and uppercasing. With
  * just one symbol the code is empty, so the decoder cannot recover its count.
- * Use LF line endings in the training text. A carriage return retained in
+ * Use ASCII training text with LF line endings. A carriage return retained in
  * the codebook can split a row when Python reads it. Both Python programs
  * use the resulting codebook.
  *
