@@ -99,6 +99,43 @@
           "upstream_sha256": "303cb8be3f3dad5b26533ff75c0f71a846bbf01830d9e638827e4065397d84f5"
         }
       ]
+    },
+    {
+      "id": "which-key",
+      "repository": "https://github.com/theJian/vim-config",
+      "pull_request": "https://github.com/theJian/vim-config/pull/2",
+      "revision": "9293f16ff417b1121f41068391a10f795cd20775",
+      "author": "theJian",
+      "license": null,
+      "transformations": [
+        "Removed source comments and normalized surrounding blank lines.",
+        "Added init.lua as a standalone Neovim entry point."
+      ],
+      "files": [
+        {
+          "path": "init.lua"
+        },
+        {
+          "path": "lua/which_key.lua",
+          "upstream_path": "lua/which_key.lua",
+          "upstream_sha256": "cb8d8aa7fdfce8457b79d3254ef9cc84b50aea144f6f2511ddb37bdf7853e8d5"
+        },
+        {
+          "path": "tests/which_key.lua",
+          "upstream_path": "tests/which_key.lua",
+          "upstream_sha256": "aaf42b369418b6dd7d9b337f0f2c513c684e738ab33939ad3b3b394723052473"
+        },
+        {
+          "path": "tests/which_key_bench.lua",
+          "upstream_path": "tests/which_key_bench.lua",
+          "upstream_sha256": "9aa9219083758cfb6d9b63200aa294988444946cf584b6d7d2332ccd32282085"
+        },
+        {
+          "path": "tests/which_key_ui.lua",
+          "upstream_path": "tests/which_key_ui.lua",
+          "upstream_sha256": "4f3bc5bcda92edd69a0c350c57647c73c2ac03db36416ddf99cf9299625b3e62"
+        }
+      ]
     }
   ]
 }

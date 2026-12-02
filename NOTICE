@@ -1,4 +1,4 @@
-The four projects in projects/ are derived from josharsh/100LinesOfCode:
+Four projects in projects/ are derived from josharsh/100LinesOfCode:
 https://github.com/josharsh/100LinesOfCode
 
 Upstream supplies these projects under the GNU General Public License,
@@ -16,5 +16,12 @@ source directories were combined under one src/ directory. Package names
 and executable statements were preserved. Upstream explanatory READMEs
 are not included in the benchmark inputs.
 
-Exact upstream revisions, original paths, and source hashes are recorded
-in SOURCES.json.
+The which-key fixture comes from theJian/vim-config pull request #2:
+https://github.com/theJian/vim-config/pull/2
+
+The benchmark removes source comments and adds init.lua as a standalone
+Neovim entry point. The upstream license for this fixture is unverified.
+
+SOURCES.json records upstream revisions, original paths, and source hashes.
+Its top-level repository, license, and transformations apply to the
+100LinesOfCode fixtures. The which-key entry supplies its own values.
