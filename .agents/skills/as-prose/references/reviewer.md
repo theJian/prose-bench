@@ -6,7 +6,7 @@ Send the following brief with actual target paths and scope constraints. Do not 
 
 Review these files as an engineer encountering the modules for the first time. Read applicable repository instructions. Remain read-only; do not consult prior reviews or history.
 
-For each runtime implementation module, read its leading overview **before** declarations or implementation. Record what you can learn from that overview alone:
+For each runtime implementation module, read its leading overview **before** declarations or implementation. Record what you can learn from that overview alone. Apply these prompts where they affect a real reader decision:
 
 - Its responsibility and place in the system: what it owns, receives, delegates, or produces.
 - The public operations you can choose, their purpose and main inputs/results. Distinguish instance methods, module exports, and inherited interfaces when relevant.
@@ -19,7 +19,11 @@ Mark unknowns explicitly rather than inferring them from names or later code. Ne
 - Identify consequential assumptions and likely failure or overlap questions a human reviewer should investigate. Predict the documented outcomes where possible; otherwise mark the boundary unknown and name a concrete location to inspect. Separate verified limitations from questions and suspicions.
 
 Then read the implementation, callers, and tests to verify both accounts. Report material gaps where the comments and structure would send a reader to the wrong place or hide an important ownership, failure, lifecycle, or correctness boundary. This is a test of explanation and navigation, not a full bug or security audit. Do not invent hazards to fill a checklist. The overview need not enumerate every option or specialized workflow; operation-specific detail belongs beside its API.
-Each runtime module needs a leading doc comment or docstring, even if names and later API comments are clear. Tests, type-only declarations, re-export-only files, static configuration, and data-only files have no blanket overview requirement. Improve an unhelpful runtime overview rather than removing it.
+Each runtime module needs a leading doc comment or docstring. A responsibility
+sentence can suffice when it tells a reviewer whether they need to read the
+file. When the task calls for further inspection, name where the reader
+would go next and which details they can skip. Flag a missing detail only when it
+changes one of those decisions or affects how the reader uses the interface. Tests, type-only declarations, re-export-only files, static configuration, and data-only files have no blanket overview requirement. Improve an unhelpful runtime overview rather than removing it.
 
 Read API and implementation comments as well. Verify useful contracts, important units, side effects, lifecycle and failure behavior. Assess whether names or simple structure could replace implementation narration. A truthful inherited claim is not automatically useful: for a caveat or repeated claim, identify the likely misunderstanding it prevents and its practical consequence, grounded in the interface or callers. Do not invent hypothetical expectations to justify it.
 
