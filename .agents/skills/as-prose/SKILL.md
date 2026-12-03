@@ -16,16 +16,37 @@ Give information a useful home:
 - **Public API comments** give operation-specific contracts: consequential inputs, outputs, units, side effects, errors, and lifecycle rules that signatures leave unclear.
 - **Implementation comments** explain non-obvious reasons, domain constraints, or trade-offs beside the relevant code. Do not narrate ordinary control flow.
 
-A fact earns space when it helps a reader choose, call, interpret, or safely change something. Truth alone is insufficient. Remove needless caveats, internal sequencing, decoration, and repeated explanations; retain constraints whose omission would mislead callers. Express a prerequisite as an action when useful. Verify claims about defaults, asynchronous completion, and failures against the actual paths; do not word around uncertain behavior.
+A fact earns space when it helps a reader choose, call, interpret, or safely change something. For a public API, lead with its result or effect and use the rest of the comment for obligations or behavior the declaration leaves unclear. Truth alone is insufficient. Remove needless caveats, internal sequencing, decoration, and repeated explanations; retain constraints whose omission would mislead callers. Express a prerequisite as an action when useful. Verify claims about defaults, asynchronous completion, and failures against the actual paths; do not word around uncertain behavior.
 
 ## Write the module overview
 
 Every module implementing application or library runtime behavior needs a leading doc comment or docstring, placed according to language conventions and required headers. Tests, type-only declarations, re-export-only files, static configuration, and data-only files do not need ceremonial overviews; document useful constraints locally.
 
-Help the reader answer these questions in order, without enforcing a fixed set of headings:
+Write the shortest overview that lets a reviewer follow the main workflow
+and decide which bodies they can skip. The questions below guide what to
+look for while reading the code. A simple file may need only a sentence
+that identifies its responsibility in the system, such as
+`/* Layout for the text converter page. */`.
 
-1. **When is this relevant, and what is its responsibility?** Open with the responsibility in plain language. Explain the important boundary or collaboration: what it receives, owns, delegates, and produces. Name collaborators when that helps locate behavior. A brief flow such as `route → store → API → normalized videos` can replace a longer explanation when the relationships are clear. Avoid an import inventory or a tour of private helpers. Make its responsibility specific enough to select it for a concrete task and distinguish it from adjacent modules. Name the relevant collaborator or public entry point for delegated work. A reader should be able to route a feature request or symptom to a useful first location; avoid a generic “use this for…” slogan or an exhaustive navigation index.
-2. **How does it work?** Explain the mechanism at the level of responsibilities and state transitions, not just a sequence of API calls. Show what triggers work, where state lives, how results reach consumers, and which collaborator handles each boundary when those relationships matter. Names, types, and declaration structure should reinforce this model. A usage example complements that explanation; it cannot substitute for it. Show the normal interaction and the obligations needed to start correctly. Prefer a short working example when it communicates relationships, branching, callback shapes, or pagination more directly than sentences. Use prose for why the interaction exists and for constraints the example cannot show. For a simple module, the opening sentence may already suffice.
+When a workflow crosses modules, name the artifacts and their producers
+and consumers together near the top. If several handoffs are harder to
+follow in a sentence, put each on its own line. For example:
+
+```text
+training text → codebook builder → codebook
+source text + codebook → compressor → text bits
+text bits + same codebook → decoder → decoded text
+```
+
+This flow tells the reviewer where the codebook comes from and why it must
+be kept with the compressed text. Put a useful format sample or caller
+constraint immediately after the flow. Keep details such as the tree's
+queue operations near their implementation.
+
+Help the reader answer the questions that matter, in this order:
+
+1. **When is this relevant, and what is its responsibility?** Open with the responsibility in plain language. Explain the important boundary or collaboration: what it receives, owns, delegates, and produces. Name collaborators when that helps locate behavior. Avoid an import inventory or a tour of private helpers. Make its responsibility specific enough to select it for a concrete task and distinguish it from adjacent modules. Name the relevant collaborator or public entry point for delegated work. A reader should be able to route a feature request or symptom to a useful first location; avoid a generic “use this for…” slogan or an exhaustive navigation index.
+2. **How does it work?** Explain the mechanism at the level of responsibilities and state transitions, not just a sequence of API calls. Show what triggers work, where state lives, how results reach consumers, and which collaborator handles each boundary when those relationships matter. Names, types, and declaration structure should reinforce this model. A usage example complements that explanation; it cannot substitute for it. Show the normal interaction and the obligations needed to start correctly. Prefer a short working example when it communicates relationships, branching, callback shapes, or pagination more directly than sentences. Use prose for why the interaction exists and for constraints the example cannot show. Keep algorithm mechanics beside the implementation unless they change how a reader understands the handoff or uses the result.
 3. **What can I use?** Make actual exported names and public methods easy to locate. A small interface can fit in a sentence. For larger interfaces, use short task-oriented groups or bullets pairing callable names with their purpose and main result. Distinguish instance methods from module exports and inherited APIs. Cover distinct public capabilities, grouping related operations; direct specialized details to their API comments. Do not bury method names in paragraphs, provide a bare export dump, or copy every full signature into the header.
 4. **Where can the model break down?** Surface consequential boundaries supported by source and callers: what happens on failure or overlapping work, what is and is not isolated, and which assumptions the implementation relies on. Select only those that change use or review. Explain the consequence and point to the responsible method or collaborator so a reviewer knows where to inspect. State a verified limitation honestly; distinguish intended behavior from enforced guarantees and unresolved suspicions. Do not invent weaknesses, imply a security audit, or promise that comments expose every defect.
 
