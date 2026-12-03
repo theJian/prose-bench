@@ -34,6 +34,14 @@ For human review, present the output of the final skill revision for every
 project under `projects/` in a draft PR. Share its URL. Use the reviewer’s
 feedback to guide the next revision.
 
+Judge the output in the source or diff as a human reader sees it. Compare
+with the original where practical. Check whether the comments and declarations
+give an accurate picture of how the module and its public operations work
+before opening their bodies. Look for places where layout makes information
+hard to find, where the reader has to reread, and where they still have to
+trace code line by line to establish basic behavior. A subagent's assessment
+can identify candidate problems for human review.
+
 Only a human’s explicit `clean` accepts the revision they reviewed. Once that
 revision is accepted, leave its PR and branch untouched. Never merge the PR.
 On `main`, apply the accepted skill changes and record the lesson in

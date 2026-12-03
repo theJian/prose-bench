@@ -8,24 +8,38 @@ import java.net.Socket;
 import java.net.SocketTimeoutException;
 import java.util.Scanner;
 
+/**
+ * Runs the console client for the line-based echo server on localhost port 5000.
+ * {@link #main(String[])} uses one connection for the console session and
+ * prints the server's echoes to the console.
+ */
 public class Main {
 
+    /**
+     * Prompts for lines until one lowercases to {@code exit}. Sends that line
+     * before closing the connection without waiting for a reply. Socket reads
+     * have a five-second timeout. Connection and read errors are printed to the
+     * console and end the session.
+     *
+     * @param args unused command-line arguments
+     */
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
         try (Socket socket = new Socket("localhost", 5000)) {
             socket.setSoTimeout(5000);
             BufferedReader input = new BufferedReader(new InputStreamReader(socket.getInputStream()));
             PrintWriter output = new PrintWriter(socket.getOutputStream(), true);
-            String toServer;
-            do {
+            while (true) {
                 System.out.println("Enter string: ");
-                toServer = scanner.nextLine();
-                output.println(toServer);
-                if (!toServer.toLowerCase().equals("exit")) {
-                    String fromServer = input.readLine();
-                    System.out.println(fromServer);
+                String request = scanner.nextLine();
+                output.println(request);
+                if (request.toLowerCase().equals("exit")) {
+                    break;
                 }
-            } while (!toServer.toLowerCase().equals("exit"));
+
+                String reply = input.readLine();
+                System.out.println(reply);
+            }
 
         } catch (SocketTimeoutException s) {
             System.out.println("The socket timed out");

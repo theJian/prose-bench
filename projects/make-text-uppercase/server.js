@@ -1,3 +1,9 @@
+/**
+ * Serve the text converter on port 3000. Run from this project directory so
+ * Express can find the static files under `express/`. Requests that reach the
+ * fallback handler receive `express/index.html`. The page converts text in
+ * the browser.
+ */
 const http = require('http');
 const express = require('express');
 const path = require('path');

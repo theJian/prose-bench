@@ -1,63 +1,30 @@
 ---
 name: as-prose
-description: Make code understandable to new readers through clear names, module overviews, and public API documentation. Use when improving code readability or documenting what modules do, how they fit together, and which interfaces to use.
+description: Make runtime code easier for people to understand and review one function at a time. Use when improving readability or documenting modules and public APIs.
 ---
 
-Make the reader's next decision easy: decide whether this module is relevant, understand how work and state move through it, and locate the operation or boundary that needs closer inspection. Optimize for the work required to understand, not the amount of prose or the number of documented facts.
+Write for a person reading the source. After reading the module and API documentation and looking at the declarations, they should have a roughly accurate picture of how the code works. They can then open a function body to verify its implementation without first tracing the whole module line by line. Write comments about the code and its behavior. Use function-level review to test how well the comments explain it.
 
-## Shape the explanation
+Read the implementation, declarations, relevant callers, and tests. Preserve behavior and public interfaces unless the task authorizes changes. Improve names or structure where that makes the code easier to understand within scope.
 
-Read the implementation, public declarations, relevant callers, and tests before writing. Build the explanation from those sources rather than polishing existing comments sentence by sentence. Preserve behavior and public interfaces unless changes are authorized. Existing prose may be replaced, relocated, or removed when it does not help the reader.
+## Document the module and its public API
 
-Give information a useful home:
+Give each runtime implementation module a leading overview using the language's documentation conventions. Explain its responsibility and how it works at module scale. Where relevant, show what triggers work, who owns state, what collaborators do, and how results reach their consumers. Make the public interface recognizable using its actual names. Include shared assumptions when they affect behavior. A simple module may need only one sentence. Tests, type-only declarations, re-exports, static configuration, and data-only files can document useful details where they occur.
 
-- **Names and structure** expose ordinary mechanics. Prefer a small naming or control-flow improvement when it removes the need for explanation. Preserve meaningful distinctions; add helpers only when they reduce the reader's work.
-- **Module overview** gives purpose, a map of the public interface, and the main collaboration or data flow.
-- **Public API comments** give operation-specific contracts: consequential inputs, outputs, units, side effects, errors, and lifecycle rules that signatures leave unclear.
-- **Implementation comments** explain non-obvious reasons, domain constraints, or trade-offs beside the relevant code. Do not narrate ordinary control flow.
+Document each public function or method at its declaration, or in the language's customary location. Explain what the operation does and any consequential inputs, outputs, side effects, failures, or lifecycle rules that the declaration leaves unclear. Include the key mechanism when it explains the behavior. For example, saying that a function replaces the destination only after the temporary file has been written explains what readers can expect if writing fails. Simple operations can use a brief description. Apply the same principle to other public APIs, including types and callbacks, where their contracts need explanation.
 
-A fact earns space when it helps a reader choose, call, interpret, or safely change something. Truth alone is insufficient. Remove needless caveats, internal sequencing, decoration, and repeated explanations; retain constraints whose omission would mislead callers. Express a prerequisite as an action when useful. Verify claims about defaults, asynchronous completion, and failures against the actual paths; do not word around uncertain behavior.
+Put reasons and constraints that matter inside a function beside the relevant code. Let names and structure carry ordinary mechanics. Keep shared explanations in one place and details close to the operations they describe.
 
-## Write the module overview
+## Make the source easy to read
 
-Every module implementing application or library runtime behavior needs a leading doc comment or docstring, placed according to language conventions and required headers. Tests, type-only declarations, re-export-only files, static configuration, and data-only files do not need ceremonial overviews; document useful constraints locally.
+Choose the form that makes the information easy to find and understand in the source or diff. Use short paragraphs for distinct ideas, lists for several named operations, or a small call example for a relationship that is easier to see in code. Use a literal block with representative lines when the exact data format matters. For example, a Huffman codebook can contain a row with two leading spaces, one for the symbol and one for the separator. Show the actual row, make its boundaries visible, and explain the significant spaces. Check examples against the actual interface, parser, or producer.
 
-Help the reader answer these questions in order, without enforcing a fixed set of headings:
+Look at the resulting comments in place. Check that a person scanning the source can find the main behavior and its important qualifications, and that indentation, wrapping, and significant whitespace support that reading. Check rendered documentation when available. Choose the amount of explanation and presentation to suit the code.
 
-1. **When is this relevant, and what is its responsibility?** Open with the responsibility in plain language. Explain the important boundary or collaboration: what it receives, owns, delegates, and produces. Name collaborators when that helps locate behavior. A brief flow such as `route → store → API → normalized videos` can replace a longer explanation when the relationships are clear. Avoid an import inventory or a tour of private helpers. Make its responsibility specific enough to select it for a concrete task and distinguish it from adjacent modules. Name the relevant collaborator or public entry point for delegated work. A reader should be able to route a feature request or symptom to a useful first location; avoid a generic “use this for…” slogan or an exhaustive navigation index.
-2. **How does it work?** Explain the mechanism at the level of responsibilities and state transitions, not just a sequence of API calls. Show what triggers work, where state lives, how results reach consumers, and which collaborator handles each boundary when those relationships matter. Names, types, and declaration structure should reinforce this model. A usage example complements that explanation; it cannot substitute for it. Show the normal interaction and the obligations needed to start correctly. Prefer a short working example when it communicates relationships, branching, callback shapes, or pagination more directly than sentences. Use prose for why the interaction exists and for constraints the example cannot show. For a simple module, the opening sentence may already suffice.
-3. **What can I use?** Make actual exported names and public methods easy to locate. A small interface can fit in a sentence. For larger interfaces, use short task-oriented groups or bullets pairing callable names with their purpose and main result. Distinguish instance methods from module exports and inherited APIs. Cover distinct public capabilities, grouping related operations; direct specialized details to their API comments. Do not bury method names in paragraphs, provide a bare export dump, or copy every full signature into the header.
-4. **Where can the model break down?** Surface consequential boundaries supported by source and callers: what happens on failure or overlapping work, what is and is not isolated, and which assumptions the implementation relies on. Select only those that change use or review. Explain the consequence and point to the responsible method or collaborator so a reviewer knows where to inspect. State a verified limitation honestly; distinguish intended behavior from enforced guarantees and unresolved suspicions. Do not invent weaknesses, imply a security audit, or promise that comments expose every defect.
+## Verify the result
 
-Across the overview, API comments, and visible code structure, a reviewer should be able to sketch the main data/control flow and identify the important correctness questions without reading every body. Put cross-cutting ownership and failure boundaries in the overview; keep operation-specific catches beside the operation, with a short pointer from the overview when otherwise hard to discover. Do not append a standard risk checklist to every file.
+Review the diff and check the documented behavior against the implementation and callers. For comment-only edits, verify that executable code is unchanged. For implementation changes, run the relevant checks.
 
-The overview is a usable map, not a complete manual. Include essential input/result representations and shared rules, but place exhaustive options and specialized protocols beside their operations. A reader should be able to choose an entry point and follow the main workflow without scanning the implementation. A named type alone does not explain what a callback must return or whether a value is a URL, parsed object, ID, or serialized data.
+When available, ask a fresh read-only reviewer subagent to use [the reviewer brief](references/reviewer.md). Give it the target paths and scope with no prior findings or proposed conclusions. Correct material problems and get a fresh review when the changes need another check. If delegation is unavailable, apply the brief yourself and report that limitation. Report material findings that remain open.
 
-### Choose prose, code, or structure deliberately
-
-- Lead with the idea; keep each paragraph about one relationship. Use concrete subjects and familiar verbs. Expand domain terms when their meaning is needed to use the interface.
-- Use a list or compact table when a reader needs to compare or find operations. Group by reader task, not declaration order. Avoid wide tables or long signature rows that are harder to scan in a source comment.
-- Use code for sequences and shapes. A few real calls often explain an interaction faster than a paragraph describing those calls. Choose the main workflow rather than letting an unusual case dominate the introduction; put a specialized example beside its API.
-- Show the format at the boundary where the reader encounters it. When a file, message, or command output has a structure the reader needs to recognize or reproduce, show a few representative lines in a literal block. Verify the sample against the parser or producer. Make significant whitespace and separators clear, and label any notation used to make invisible characters visible. For a handoff whose relationships matter more than its literal representation, use a small flow diagram with named steps and values.
-- Keep examples internally consistent, with real names and essential setup. Identify supplied inputs and external collaborators; do not make illustrative placeholders look like available exports. Verify examples against signatures, result discriminators, required headers, and cursor conventions. State units when they affect use.
-- Use native inline code, language-labelled fenced blocks or equivalent literal blocks, blank lines, and ordinary indentation. Do not flatten multi-field shapes or several calls into wrapping prose. Use supported documentation tags only when their actual meaning helps scope, navigation, or tooling.
-- Check both the source comment and how its documentation is displayed. Formatting success does not establish readability. Avoid maintaining an external guide that repeats a module contract merely to make it easier to read.
-
-## Review and revision
-
-Use a coordinator and two separate roles: an independent reviewer assesses; an implementation agent edits. Keep these roles separate. The implementation agent may continue across rounds; every review round uses a fresh reviewer. The coordinator owns scope, evidence, and verification and must not award its own final score.
-
-### Prepare
-
-Read repository instructions and working-tree status. Identify target modules, relevant callers, permitted edits, and appropriate checks. Preserve existing work and limit edits to the requested scope and directly affected docs/tests. Ask for a target only when it cannot be inferred.
-
-### Iterate
-
-1. **Review independently.** Read [references/reviewer.md](references/reviewer.md). Spawn a fresh, read-only reviewer subagent in a clean context with no shared conversation history. Send the brief from that reference, actual target paths, and scope constraints only. Withhold conversation history, this workflow, earlier feedback or scores, suspected problems, proposed fixes, and the target score.
-2. **Delegate improvements.** If findings remain, give a different agent the findings, target paths, scope constraints, and the explanation guidance above. It verifies findings against source, makes proportionate improvements, and reports changes, checks, and rejected findings with reasons. The reviewer remains read-only.
-3. **Verify the artifacts.** Inspect the diff and retain unresolved findings in the coordinator's record. For comment-only changes, verify executable code is unchanged and check syntax/format as appropriate. Check examples and documented producer/consumer handoffs against declared public types, not only runtime values; try a minimal caller when compatibility is unclear. For refactors, run relevant tests and required repository checks. Resolve failures before re-review; never weaken tests to conceal regressions.
-4. **Re-review.** Repeat with a fresh reviewer using the same brief and rubric. Prior findings stay open until resolved or rejected with evidence; a later review's silence does not close them.
-
-Finish when an independent review gives 10/10 overall and in every dimension, no material findings remain unresolved, and relevant checks pass. A 10 means no material improvement is needed under the rubric, not theoretical perfection. If a lower score has no actionable basis, ask that reviewer to clarify without suggesting a higher score. Do not seek favorable ratings by changing the rubric or repeating reviews without substantive revisions.
-
-Continue while meaningful progress is possible. If delegation or required validation is unavailable, or rounds repeat incompatible preferences without progress, report the actual result and remaining issues. Respect cancellation, budgets, and authorization boundaries; this workflow does not authorize publishing, committing, or unrelated changes.
+Treat the subagent's assessment as a preliminary check. Judge the skill's effectiveness from people reading the actual source or diff. Compare with the original where possible and look for correct understanding from comments and declarations, less rereading, and less line-by-line tracing to establish what a function does.
