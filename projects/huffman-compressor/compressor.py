@@ -1,5 +1,31 @@
+"""Encode text with the codebook saved by huffman.cpp.
+
+Running or importing this module prompts for the source text, the codebook
+and an output path, then calls ``compress``. Enter the path of an existing
+codebook at the prompt about saving codes.
+The stream encodes the text after trimming, uppercasing and omitting
+unsupported characters. See ``compress`` for the exact rules.
+Keep the codebook for ``decompressor.py``, which reads the output bit stream.
+``entropy`` can also report the difference in empirical Shannon entropy
+between two strings.
+"""
+
 import math
+
+
 def compress(ifile, codes, ofile):
+    """Write the text in ``ifile`` as an unpacked stream of ``0`` and ``1``.
+
+    Read the existing codebook at ``codes``. Each row holds a literal symbol,
+    one space separator and its code. Strip leading and trailing whitespace
+    from the input text. For each letter or whitespace character, look up its
+    uppercase form and append its code. Skip characters outside those groups
+    and those whose uppercase form is absent from the codebook.
+
+    After reading both inputs, replace ``ofile`` with the stream without a
+    terminator. Use a separate output path to retain the input files. Then
+    print the entropy difference between the stripped text and the stream.
+    """
     symbol_codes = {}
     with open(codes, 'r') as f:
         for line in f:
@@ -10,36 +36,43 @@ def compress(ifile, codes, ofile):
                 symbol_codes[symbol] = code
 
     with open(ifile, 'r') as f:
-        itext = f.read().strip()
+        input_text = f.read().strip()
     compressed = ''
-    for c in itext:
-        if c.isalpha() or c.isspace():
-            c=c.upper()
-            if c in symbol_codes:
-                compressed += symbol_codes[c]
+    for character in input_text:
+        if character.isalpha() or character.isspace():
+            symbol = character.upper()
+            if symbol in symbol_codes:
+                compressed += symbol_codes[symbol]
     with open(ofile, 'w') as f:
         f.write(compressed)
-    entropy(itext,compressed)
-def entropy(a,b):
-    D = {}
-    E = {}
-    for i in a:
-        if i not in D:
-            D[i]=1
+    entropy(input_text, compressed)
+
+
+def entropy(a, b):
+    """Print the empirical Shannon entropy of ``a`` minus that of ``b``.
+
+    Each entropy is measured in bits per character of its own string. An
+    empty string contributes zero. The function returns ``None``.
+    """
+    counts_a = {}
+    counts_b = {}
+    for character in a:
+        if character not in counts_a:
+            counts_a[character] = 1
         else:
-            D[i]+=1
-    for i in b:
-        if i not in E:
-            E[i]=1
+            counts_a[character] += 1
+    for character in b:
+        if character not in counts_b:
+            counts_b[character] = 1
         else:
-            E[i]+=1
-    entropya=0
-    for i in D:
-        entropya+=(D[i]/len(a))*math.log2((len(a)/D[i]))
-    entropyb=0
-    for i in E:
-        entropyb+=(E[i]/len(b))*math.log2((len(b)/E[i]))
-    print("The information gain from compression is: ",entropya-entropyb)
+            counts_b[character] += 1
+    entropy_a = 0
+    for count in counts_a.values():
+        entropy_a += (count / len(a)) * math.log2(len(a) / count)
+    entropy_b = 0
+    for count in counts_b.values():
+        entropy_b += (count / len(b)) * math.log2(len(b) / count)
+    print("The information gain from compression is: ", entropy_a - entropy_b)
 
 ifile = input("Enter your input filename: ")
 codes = input("Enter the filename where you want to save your codes: ")

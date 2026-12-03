@@ -1,3 +1,9 @@
+-- Standalone Neovim entry point. Defines example mappings, then enables
+-- Which Key and gives the window and buffer prefixes display labels.
+-- Run `nvim -u init.lua` from this directory with a Neovim that supports the
+-- `PackChanged` autocmd event. Pause after Space, then press `w` to see the
+-- Windows group.
+
 vim.o.loadplugins = false
 vim.opt.runtimepath:prepend(vim.fn.fnamemodify(debug.getinfo(1, 'S').source:sub(2), ':p:h'))
 vim.g.mapleader = ' '

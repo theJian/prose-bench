@@ -1,3 +1,35 @@
+-- Which Key shows possible continuations for existing Normal and Visual mode
+-- mappings. Load it with require('which_key') and call setup() after defining
+-- mappings with vim.keymap.set().
+--
+-- setup(opts) enables and configures hints, indexes the current buffer, and
+-- arranges refresh on buffer entry.
+-- refresh() rebuilds the current buffer's index and triggers after direct
+-- keymap edits.
+-- show(prefix) reads input and can queue keys for native execution.
+-- disable() removes the integration and closes any open panel.
+--
+-- Which Key retains the index and trigger callbacks for each buffer and mode
+-- across buffer switches. refresh() removes the triggers it still owns in the
+-- current buffer before indexing its mappings. It merges global and buffer-local
+-- mappings for each mode, with buffer-local mappings taking precedence on
+-- duplicate key sequences. The private attach() function then installs
+-- buffer-local triggers for the first keys of longer mappings. First keys with
+-- exact mappings and reserved keys such as counts keep their native handling.
+--
+-- With 'timeout' enabled, Neovim waits up to 'timeoutlen' milliseconds before
+-- running an eligible first-key trigger. A longer mapping completed in time
+-- can resolve natively. The trigger normally calls show(), which reads queued
+-- continuations first. When the session needs another key, the index supplies
+-- hints to a nonfocusable floating panel if the editor has room.
+--
+-- At an exact mapping or an unlisted continuation, show() hands the sequence
+-- back to Neovim for resolution under its usual timeout and nowait rules.
+-- Replay removes the trigger in the session's original buffer if Which Key
+-- still owns it. SafeState refreshes the buffer current after replay. If
+-- replay switched buffers, returning to the original buffer lets BufEnter
+-- restore eligible triggers there.
+
 local M = {}
 local api, fn = vim.api, vim.fn
 local defaults = {
@@ -17,6 +49,9 @@ local function raw(lhs)
 end
 
 local function tokens(keys)
+	-- Neovim encodes special keys in three bytes. Keep a modifier marker
+	-- (0x80 0xFC plus its mask) attached to the key that follows, and keep
+	-- each UTF-8 character whole so index edges match individual keypresses.
 	local result, i = {}, 1
 	while i <= #keys do
 		local start = i
@@ -70,6 +105,7 @@ local function detach(buf, mapping_mode, only_key)
 		if index then
 			for _, map in ipairs(api.nvim_buf_get_keymap(buf, m)) do
 				local key = raw(map.lhs)
+				-- Callback identity distinguishes our trigger from a replacement.
 				if (not only_key or key == only_key) and index.owned[key] and map.callback == index.owned[key] then
 					vim.keymap.del(m, map.lhs, { buffer = buf })
 					index.owned[key] = nil
@@ -81,9 +117,12 @@ end
 
 local function build(buf, mapping_mode)
 	local maps = {}
+	-- Read buffer-local mappings last so they take precedence in the index.
 	for _, list in ipairs { api.nvim_get_keymap(mapping_mode), api.nvim_buf_get_keymap(buf, mapping_mode) } do
 		for _, map in ipairs(list) do
 			local key = raw(map.lhs)
+			-- Omit internal <Plug> and <SNR> left-hand sides from hints. A displayed
+			-- mapping can still use either name as a target through native replay.
 			if not key:find(raw '<Plug>', 1, true) and not key:find(raw '<SNR>', 1, true) then
 				maps[key] = map
 			end
@@ -228,9 +267,12 @@ end
 
 local function attach(buf, mapping_mode, index)
 	for key, child in pairs(index.root.children) do
+		-- Leave counts, registers, cancellation, and these Normal-mode commands to Neovim.
 		local unsafe = key:match '^[0-9"\27]$' or key == raw '<C-c>' or (mapping_mode == 'n' and key:match '^[dcyrq@]$')
 		if not child.map and next(child.children) and not unsafe then
 			local callback = function()
+				-- A trigger can consume the one Normal-mode command allowed by <C-o>.
+				-- Replay re-enters temporary Normal mode before passing the prefix back.
 				if api.nvim_get_mode().mode:match '^ni' then
 					replay {
 						buf = buf,
@@ -254,6 +296,13 @@ local function attach(buf, mapping_mode, index)
 	end
 end
 
+--- Rebuilds the mapping index and triggers for the current buffer. Call this
+--- after adding, changing or removing mappings while Which Key is enabled.
+--- A hint session or replay defers the refresh. While enabled, Which Key
+--- schedules the deferred refresh after cancellation or runs it at Neovim's
+--- `SafeState` event after replay. The rebuild uses the buffer current when
+--- it runs and skips the panel buffer. When disabled, Which Key ignores
+--- refresh requests.
 function M.refresh()
 	if not state.enabled then
 		return
@@ -281,6 +330,7 @@ local function request_refresh()
 		return
 	end
 	state.queued = true
+	-- Scope queued refreshes to the setup that scheduled them.
 	local generation = state.generation
 	vim.schedule(function()
 		if state.generation == generation then
@@ -291,16 +341,38 @@ local function request_refresh()
 end
 
 replay = function(active)
+	-- Remove the trigger for the first key so replay can reach native mappings.
 	detach(active.buf, active.mode, tokens(active.prefix)[1])
 	state.replaying = true
 	local context = (active.register ~= '"' and '"' .. active.register or '')
 	if active.register == '=' then
+		-- Submit an empty expression prompt to reuse the previous expression.
 		context = context .. raw '<CR>'
 	end
 	context = context .. (active.count > 0 and tostring(active.count) or '')
 	api.nvim_feedkeys((active.temporary and raw '<C-o>' or '') .. context .. active.prefix, 'mi', false)
 end
 
+--- Reads input for a prefix in Neovim key notation, such as `<leader>w` or
+--- `<F6>`. The session refreshes the current buffer's index before reading
+--- continuations. It blocks when it needs another key, even in a small editor
+--- where the panel cannot fit.
+--- Returns immediately if disabled, outside a configured mode, or during
+--- another hint session. It queues the supplied prefix without a panel if the
+--- prefix is an exact mapping, has no indexed continuations, or comes from
+--- macro playback. For example, an unmapped `gg` can move the cursor to line one.
+--- Paging keys cycle through the hints when available. Escape and Ctrl-C
+--- cancel the session. When read as input, the key goes back to Neovim if the
+--- starting buffer is still current, so Escape can exit Visual mode. Leaving
+--- the buffer, window, tab, or mapping mode cancels and discards the prefix.
+--- Reaching an exact mapping or typing an unlisted continuation ends the
+--- session and queues the sequence with its original count and register for
+--- Neovim to resolve.
+---
+--- Prefix conversion and entry refresh errors reach the caller. Failures
+--- during continuation input or rendering in the loop discard the prefix.
+--- Which Key treats a recognized keyboard interrupt as Escape and reports
+--- other caught errors via `vim.notify`.
 function M.show(prefix)
 	local mapping_mode = mode()
 	if not state.enabled or state.active or not vim.tbl_contains(state.opts.modes, mapping_mode) then
@@ -367,6 +439,9 @@ function M.show(prefix)
 	end
 end
 
+--- Stops discovery and removes the panel and its buffer. Clears the indexes
+--- for all tracked buffers and removes triggers whose callbacks Which Key still
+--- owns. Cancels an active hint session and wakes it if it is waiting for input.
 function M.disable()
 	cancel()
 	for buf in pairs(state.caches) do
@@ -381,6 +456,30 @@ function M.disable()
 	state = { caches = {}, generation = state.generation + 1 }
 end
 
+--- Enables Which Key and indexes the current buffer. It also schedules
+--- refreshes at startup, on buffer entry, and after events such as LSP
+--- attachment. Call `refresh()` after direct keymap edits to update the
+--- triggers ahead of the next automatic refresh.
+--- Setup requires Neovim support for the `PackChanged` autocmd event.
+---
+--- Omit opts to use defaults. Setup tears down the previous configuration
+--- before checking the replacement. Unsupported modes and dimensions below
+--- the minimum raise an error.
+---
+--- - `modes` lists Normal (`n`) and Visual (`x`) mode codes and defaults to
+---   both. Use `modes = { 'n' }` to enable Normal mode alone.
+--- - `groups` maps prefixes in Neovim key notation to labels for group entries
+---   and panel titles. An exact mapping entry uses its `desc` when present,
+---   then falls back to its nonempty right-hand side or `Lua callback`.
+---   Defaults to an empty table.
+--- - `max_height` limits panel rows including the title. Supply a whole
+---   number of at least 2. The default is 12. `min_column_width` sets the
+---   target minimum width in display cells. It defaults to 30 and must be
+---   at least 8.
+--- - `page_down` and `page_up` are single keys in Neovim key notation and
+---   default to `<C-d>` and `<C-u>`. A key that continues a mapping takes
+---   precedence over paging at that prefix. Choose paging keys other than
+---   Escape and Ctrl-C, which are reserved for cancellation.
 function M.setup(opts)
 	M.disable()
 	state.opts = vim.tbl_deep_extend('force', defaults, opts or {})
