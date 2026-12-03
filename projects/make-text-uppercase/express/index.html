@@ -1,4 +1,7 @@
 <!DOCTYPE html>
+<!-- The text converter page passes control to the global changeUpper() function
+     in script.js when the user clicks Submit. The browser writes the uppercase
+     result back into the #entry textarea. -->
 <html lang="en">
 
 <head>
@@ -16,8 +19,7 @@
         <label for="entry">Paste Text Below</label>
         <textarea class="form-control" id="entry" rows="10"></textarea>
     </div>
-    <button type="submit" class="btn btn-primary" onclick="changeUpper()">Submit</button>
-    </form>
+    <button type="button" class="btn btn-primary" onclick="changeUpper()">Submit</button>
 
 </body>
 

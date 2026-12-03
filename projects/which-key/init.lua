@@ -1,3 +1,9 @@
+-- Standalone demo for which_key. Run `nvim -u init.lua` from this directory.
+-- In Normal mode, press Space, pause for the hint, then press `w` to see window
+-- mappings.
+-- The Neovim mappings run editor commands and supply descriptions for the
+-- hint panel. The groups passed to `which_key.setup` label shared prefixes.
+
 vim.o.loadplugins = false
 vim.opt.runtimepath:prepend(vim.fn.fnamemodify(debug.getinfo(1, 'S').source:sub(2), ':p:h'))
 vim.g.mapleader = ' '

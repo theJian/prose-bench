@@ -1,3 +1,35 @@
+-- Show the available continuations of a Neovim key sequence. Define Neovim
+-- mappings, then call `require('which_key').setup()` to enable hints in Normal
+-- and Visual modes by default. An optional `desc` labels a mapping in the panel.
+-- The fallback is its nonempty right-hand side or `Lua callback`. Pass `groups`
+-- to label shared prefixes.
+--
+-- Setup and editor hooks call `refresh()` to read Neovim's mappings, rebuild
+-- the current buffer's index for each configured mode, and install eligible
+-- buffer-local triggers from that index. Call `refresh()` after adding or
+-- removing mappings at runtime.
+-- The index applies buffer-local overrides to global mappings. Buffer-local
+-- triggers are limited to the first keys of longer mappings with no exact
+-- mapping for those keys. Neovim keeps reserved keys such as count digits
+-- and Normal-mode operator keys.
+--
+-- Neovim handles ordinary keys and complete mappings typed in time. A
+-- first-key trigger normally calls `show` after Neovim's mapping wait
+-- (`timeout` and `timeoutlen`).
+-- `show` refreshes the current buffer's index before reading continuation keys
+-- and uses that snapshot throughout the hint. With no key queued, it can list
+-- choices in a floating window that leaves focus in place. An exact match or
+-- a sequence missing from the index ends the hint. `show` removes the trigger
+-- and replays the keys with their count and register. Neovim resolves the
+-- replay against its current mappings.
+-- After replay, SafeState rebuilds triggers for whichever buffer is current.
+-- Macro playback skips continuation reads.
+--
+--   setup(opts)     Install hints and editor hooks.
+--   refresh()       Pick up keymap changes in the current buffer.
+--   show(prefix)    Start a hint from a prefix in Neovim key notation.
+--   disable()       Cancel hints and remove the resources installed by setup.
+
 local M = {}
 local api, fn = vim.api, vim.fn
 local defaults = {
@@ -12,11 +44,13 @@ local state = { caches = {}, generation = 0 }
 local ns = api.nvim_create_namespace 'native-which-key'
 local replay
 
-local function raw(lhs)
-	return vim.keycode(lhs)
+local function encode_keys(notation)
+	return vim.keycode(notation)
 end
 
-local function tokens(keys)
+-- Neovim encodes special keys as three bytes. A three-byte modifier prefix
+-- belongs to the following key, and an ordinary UTF-8 character stays whole.
+local function split_keys(keys)
 	local result, i = {}, 1
 	while i <= #keys do
 		local start = i
@@ -33,7 +67,7 @@ local function tokens(keys)
 	return result
 end
 
-local function mode()
+local function current_mapping_mode()
 	local current = api.nvim_get_mode().mode
 	if current == 'n' or current == 'nt' or current == 'ntT' then
 		return 'n'
@@ -42,25 +76,26 @@ local function mode()
 	end
 end
 
-local function hide()
-	if state.win and api.nvim_win_is_valid(state.win) then
-		api.nvim_win_close(state.win, true)
+local function hide_panel()
+	if state.panel_win and api.nvim_win_is_valid(state.panel_win) then
+		api.nvim_win_close(state.panel_win, true)
 	end
-	state.win = nil
+	state.panel_win = nil
 end
 
-local function cancel()
+local function cancel_hint()
 	local active = state.active
 	if active and not active.cancelled then
 		active.cancelled = true
 		if active.reading then
-			api.nvim_feedkeys(raw '<Esc>', 'ni', false)
+			-- Wake getcharstr() so the cancelled hint can unwind.
+			api.nvim_feedkeys(encode_keys '<Esc>', 'ni', false)
 		end
 	end
-	hide()
+	hide_panel()
 end
 
-local function detach(buf, mapping_mode, only_key)
+local function remove_triggers(buf, mapping_mode, only_key)
 	local cache = state.caches[buf]
 	if not cache or not api.nvim_buf_is_valid(buf) then
 		return
@@ -69,7 +104,8 @@ local function detach(buf, mapping_mode, only_key)
 		local index = cache[m]
 		if index then
 			for _, map in ipairs(api.nvim_buf_get_keymap(buf, m)) do
-				local key = raw(map.lhs)
+				local key = encode_keys(map.lhs)
+				-- Compare callbacks to preserve mappings that replaced a trigger.
 				if (not only_key or key == only_key) and index.owned[key] and map.callback == index.owned[key] then
 					vim.keymap.del(m, map.lhs, { buffer = buf })
 					index.owned[key] = nil
@@ -79,20 +115,23 @@ local function detach(buf, mapping_mode, only_key)
 	end
 end
 
-local function build(buf, mapping_mode)
+local function index_keymaps(buf, mapping_mode)
 	local maps = {}
 	for _, list in ipairs { api.nvim_get_keymap(mapping_mode), api.nvim_buf_get_keymap(buf, mapping_mode) } do
 		for _, map in ipairs(list) do
-			local key = raw(map.lhs)
-			if not key:find(raw '<Plug>', 1, true) and not key:find(raw '<SNR>', 1, true) then
+			local key = encode_keys(map.lhs)
+			-- Skip internal left-hand sides in the index. Native replay can
+			-- still resolve them.
+			if not key:find(encode_keys '<Plug>', 1, true) and not key:find(encode_keys '<SNR>', 1, true) then
 				maps[key] = map
 			end
 		end
 	end
 	local root = { children = {}, count = 0 }
+	-- Each edge is one key. The subtree count supplies the default group label.
 	for key, map in pairs(maps) do
 		local node = root
-		for _, token in ipairs(tokens(key)) do
+		for _, token in ipairs(split_keys(key)) do
 			node.count = node.count + 1
 			node.children[token] = node.children[token] or { children = {}, count = 0 }
 			node = node.children[token]
@@ -105,7 +144,7 @@ end
 
 local function node_at(root, prefix)
 	local node = root
-	for _, token in ipairs(tokens(prefix)) do
+	for _, token in ipairs(split_keys(prefix)) do
 		node = node.children[token]
 		if not node then
 			return
@@ -150,10 +189,10 @@ local function fit(text, width)
 	return fn.strcharpart(text, 0, lo) .. '…'
 end
 
-local function render(active, node)
-	local items = entries(node, active.prefix)
+local function render_panel(active, node)
+	local items = entries(node, active.keys)
 	if #items == 0 or vim.o.lines < 5 or vim.o.columns < 10 then
-		hide()
+		hide_panel()
 		return
 	end
 	local width = math.max(1, vim.o.columns - 2)
@@ -165,11 +204,11 @@ local function render(active, node)
 	local pages = math.ceil(#items / size)
 	active.page = math.min(active.page or 1, pages)
 	active.pages = pages
-	active.down = not node.children[raw(state.opts.page_down)] and raw(state.opts.page_down) or nil
-	active.up = not node.children[raw(state.opts.page_up)] and raw(state.opts.page_up) or nil
-	local title = fn.keytrans(active.prefix)
-	if state.groups[active.prefix] then
-		title = title .. ' — ' .. state.groups[active.prefix]
+	active.down = not node.children[encode_keys(state.opts.page_down)] and encode_keys(state.opts.page_down) or nil
+	active.up = not node.children[encode_keys(state.opts.page_up)] and encode_keys(state.opts.page_up) or nil
+	local title = fn.keytrans(active.keys)
+	if state.groups[active.keys] then
+		title = title .. ' — ' .. state.groups[active.keys]
 	end
 	if pages > 1 then
 		title = title .. ('  [%d/%d]'):format(active.page, pages)
@@ -193,16 +232,16 @@ local function render(active, node)
 		end
 		lines[#lines + 1] = line
 	end
-	if not state.buf or not api.nvim_buf_is_valid(state.buf) then
-		state.buf = api.nvim_create_buf(false, true)
-		vim.bo[state.buf].bufhidden = 'hide'
-		vim.bo[state.buf].filetype = 'which-key'
+	if not state.panel_buf or not api.nvim_buf_is_valid(state.panel_buf) then
+		state.panel_buf = api.nvim_create_buf(false, true)
+		vim.bo[state.panel_buf].bufhidden = 'hide'
+		vim.bo[state.panel_buf].filetype = 'which-key'
 	end
-	api.nvim_buf_set_lines(state.buf, 0, -1, false, lines)
-	api.nvim_buf_clear_namespace(state.buf, ns, 0, -1)
-	api.nvim_buf_set_extmark(state.buf, ns, 0, 0, { end_row = 1, hl_group = 'Title' })
+	api.nvim_buf_set_lines(state.panel_buf, 0, -1, false, lines)
+	api.nvim_buf_clear_namespace(state.panel_buf, ns, 0, -1)
+	api.nvim_buf_set_extmark(state.panel_buf, ns, 0, 0, { end_row = 1, hl_group = 'Title' })
 	for _, hl in ipairs(highlights) do
-		api.nvim_buf_set_extmark(state.buf, ns, hl[1], hl[2], { end_col = hl[3], hl_group = 'Special' })
+		api.nvim_buf_set_extmark(state.panel_buf, ns, hl[1], hl[2], { end_col = hl[3], hl_group = 'Special' })
 	end
 	local config = {
 		relative = 'editor',
@@ -216,26 +255,30 @@ local function render(active, node)
 		zindex = 60,
 		noautocmd = true,
 	}
-	if state.win and api.nvim_win_is_valid(state.win) then
-		api.nvim_win_set_config(state.win, config)
+	if state.panel_win and api.nvim_win_is_valid(state.panel_win) then
+		api.nvim_win_set_config(state.panel_win, config)
 	else
-		state.win = api.nvim_open_win(state.buf, false, config)
-		vim.wo[state.win].winhighlight = 'Normal:NormalFloat'
-		vim.wo[state.win].wrap = false
+		state.panel_win = api.nvim_open_win(state.panel_buf, false, config)
+		vim.wo[state.panel_win].winhighlight = 'Normal:NormalFloat'
+		vim.wo[state.panel_win].wrap = false
 	end
 	vim.cmd.redraw()
 end
 
-local function attach(buf, mapping_mode, index)
+local function install_triggers(buf, mapping_mode, index)
 	for key, child in pairs(index.root.children) do
-		local unsafe = key:match '^[0-9"\27]$' or key == raw '<C-c>' or (mapping_mode == 'n' and key:match '^[dcyrq@]$')
-		if not child.map and next(child.children) and not unsafe then
+		-- Leave count, register, cancel, and Normal command entry keys to Neovim.
+		local reserved = key:match '^[0-9"\27]$'
+			or key == encode_keys '<C-c>'
+			or (mapping_mode == 'n' and key:match '^[dcyrq@]$')
+		if not child.map and next(child.children) and not reserved then
 			local callback = function()
 				if api.nvim_get_mode().mode:match '^ni' then
+					-- Preserve one-shot Normal mode entered with Insert-mode CTRL-O.
 					replay {
 						buf = buf,
 						mode = mapping_mode,
-						prefix = key,
+						keys = key,
 						count = vim.v.count,
 						register = vim.v.register,
 						temporary = true,
@@ -254,6 +297,10 @@ local function attach(buf, mapping_mode, index)
 	end
 end
 
+--- Rebuild the current buffer's index and triggers while enabled. Call after
+--- editing keymaps at runtime to discover those changes. During an active hint
+--- or replay, return immediately and defer the rebuild. A deferred rebuild
+--- uses whichever buffer is current when it runs.
 function M.refresh()
 	if not state.enabled then
 		return
@@ -263,15 +310,15 @@ function M.refresh()
 		return
 	end
 	local buf = api.nvim_get_current_buf()
-	if buf == state.buf then
+	if buf == state.panel_buf then
 		return
 	end
-	detach(buf)
+	remove_triggers(buf)
 	local cache = {}
 	state.caches[buf] = cache
 	for _, m in ipairs(state.opts.modes) do
-		cache[m] = build(buf, m)
-		attach(buf, m, cache[m])
+		cache[m] = index_keymaps(buf, m)
+		install_triggers(buf, m, cache[m])
 	end
 	state.pending = false
 end
@@ -291,18 +338,32 @@ local function request_refresh()
 end
 
 replay = function(active)
-	detach(active.buf, active.mode, tokens(active.prefix)[1])
+	-- Remove the first-key trigger so feeding the sequence can reach native
+	-- mappings. Remap the replayed keys ahead of any remaining typeahead.
+	remove_triggers(active.buf, active.mode, split_keys(active.keys)[1])
 	state.replaying = true
 	local context = (active.register ~= '"' and '"' .. active.register or '')
 	if active.register == '=' then
-		context = context .. raw '<CR>'
+		context = context .. encode_keys '<CR>'
 	end
 	context = context .. (active.count > 0 and tostring(active.count) or '')
-	api.nvim_feedkeys((active.temporary and raw '<C-o>' or '') .. context .. active.prefix, 'mi', false)
+	api.nvim_feedkeys((active.temporary and encode_keys '<C-o>' or '') .. context .. active.keys, 'mi', false)
 end
 
+--- Show a hint for a nonempty prefix in Neovim key notation, such as `<leader>w`.
+--- The call is a no-op while disabled, outside a configured mode, or while
+--- another hint is active.
+--- The hint uses the current buffer's index refreshed on entry. See
+--- `refresh()` for when later rebuilds can run.
+--- This can wait for input, then feed the supplied prefix and any collected
+--- continuation keys to Neovim, which can execute mappings or native commands.
+--- An exact or unmatched prefix goes straight to replay without opening the panel.
+--- Escape, Ctrl-C, disabling, or leaving the original buffer, window, tab, or
+--- mapping mode cancels the hint and discards the collected sequence.
+--- When the original buffer is still current, the user's Escape or Ctrl-C
+--- can be forwarded on its own to Neovim.
 function M.show(prefix)
-	local mapping_mode = mode()
+	local mapping_mode = current_mapping_mode()
 	if not state.enabled or state.active or not vim.tbl_contains(state.opts.modes, mapping_mode) then
 		return
 	end
@@ -310,7 +371,7 @@ function M.show(prefix)
 		buf = api.nvim_get_current_buf(),
 		win = api.nvim_get_current_win(),
 		mode = mapping_mode,
-		prefix = raw(prefix),
+		keys = encode_keys(prefix),
 		count = vim.v.count,
 		register = vim.v.register,
 		page = 1,
@@ -321,18 +382,18 @@ function M.show(prefix)
 	local ok, err = xpcall(function()
 		local root = state.caches[active.buf][mapping_mode].root
 		while not active.cancelled do
-			local node = node_at(root, active.prefix)
+			local node = node_at(root, active.keys)
 			if not node or node.map or not next(node.children) or fn.reg_executing() ~= '' then
 				break
 			end
 			local key = fn.getcharstr(0)
 			if key == '' then
-				render(active, node)
+				render_panel(active, node)
 				active.reading = true
 				key = fn.getcharstr()
 				active.reading = false
 			end
-			if active.cancelled or key == raw '<Esc>' or key == raw '<C-c>' then
+			if active.cancelled or key == encode_keys '<Esc>' or key == encode_keys '<C-c>' then
 				active.cancel_key = not active.cancelled and key or nil
 				active.cancelled = true
 				break
@@ -340,17 +401,17 @@ function M.show(prefix)
 			if active.pages and active.pages > 1 and (key == active.down or key == active.up) then
 				active.page = (active.page - 1 + (key == active.down and 1 or -1)) % active.pages + 1
 			else
-				active.prefix = active.prefix .. key
+				active.keys = active.keys .. key
 				active.page, active.pages = 1, nil
 			end
 		end
 	end, debug.traceback)
-	hide()
+	hide_panel()
 	state.active = nil
 	if not ok then
 		active.cancelled = true
 		if tostring(err):find('Keyboard interrupt', 1, true) or tostring(err):find('Vim:Interrupt', 1, true) then
-			active.cancel_key = raw '<Esc>'
+			active.cancel_key = encode_keys '<Esc>'
 		else
 			vim.notify('Which-key: ' .. tostring(err), vim.log.levels.ERROR)
 		end
@@ -367,20 +428,33 @@ function M.show(prefix)
 	end
 end
 
+--- Close the panel and wake any hint waiting for input. Remove the module's
+--- triggers, editor hooks, and panel buffer, preserving mappings that have
+--- replaced a trigger. Invalidate refreshes queued by the previous setup.
 function M.disable()
-	cancel()
+	cancel_hint()
 	for buf in pairs(state.caches) do
-		detach(buf)
+		remove_triggers(buf)
 	end
 	if state.augroup then
 		api.nvim_del_augroup_by_id(state.augroup)
 	end
-	if state.buf and api.nvim_buf_is_valid(state.buf) then
-		api.nvim_buf_delete(state.buf, { force = true })
+	if state.panel_buf and api.nvim_buf_is_valid(state.panel_buf) then
+		api.nvim_buf_delete(state.panel_buf, { force = true })
 	end
 	state = { caches = {}, generation = state.generation + 1 }
 end
 
+--- Install hints and editor hooks, replacing the previous setup before
+--- validating opts. A validation error leaves hints disabled. Omit opts to
+--- use the defaults above.
+--- `modes` is a list of 'n' (Normal) and 'x' (Visual). `groups` maps prefixes in
+--- Neovim key notation to labels for hint entries without an exact mapping
+--- and for panel titles.
+--- `max_height` caps panel rows including the title (minimum 2).
+--- `min_column_width` sets the target width in display columns (minimum 8).
+--- `page_down` and `page_up` accept single keys in Neovim key notation. A
+--- continuation in the keymap index takes precedence over either paging key.
 function M.setup(opts)
 	M.disable()
 	state.opts = vim.tbl_deep_extend('force', defaults, opts or {})
@@ -390,7 +464,7 @@ function M.setup(opts)
 	end
 	state.groups = {}
 	for key, name in pairs(state.opts.groups) do
-		state.groups[raw(key)] = name
+		state.groups[encode_keys(key)] = name
 	end
 	state.enabled = true
 	state.augroup = api.nvim_create_augroup('NativeWhichKey', { clear = true })
@@ -410,12 +484,12 @@ function M.setup(opts)
 			end
 		end,
 	})
-	api.nvim_create_autocmd({ 'BufLeave', 'WinLeave', 'TabLeave' }, { group = state.augroup, callback = cancel })
+	api.nvim_create_autocmd({ 'BufLeave', 'WinLeave', 'TabLeave' }, { group = state.augroup, callback = cancel_hint })
 	api.nvim_create_autocmd('ModeChanged', {
 		group = state.augroup,
 		callback = function()
-			if state.active and mode() ~= state.active.mode then
-				cancel()
+			if state.active and current_mapping_mode() ~= state.active.mode then
+				cancel_hint()
 			end
 		end,
 	})
@@ -424,9 +498,9 @@ function M.setup(opts)
 		callback = function()
 			local active = state.active
 			if active and not active.cancelled then
-				local node = node_at(state.caches[active.buf][active.mode].root, active.prefix)
+				local node = node_at(state.caches[active.buf][active.mode].root, active.keys)
 				if node then
-					render(active, node)
+					render_panel(active, node)
 				end
 			end
 		end,

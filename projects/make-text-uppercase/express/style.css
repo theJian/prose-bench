@@ -1,9 +1,7 @@
+/* Page layout for the text converter alongside Bootstrap. */
+
 h1 {
     text-align: center;
-}
-
-#clear {
-    margin-top: 15px;
 }
 
 .form-group,
