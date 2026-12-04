@@ -1,21 +1,30 @@
-"""Generate passwords from selected character groups with `PasswordGenerator`."""
+"""Generate passwords from selected character groups.
+
+Call `PasswordGenerator.generate_random_password` with the enabled groups
+and optional length bounds.
+"""
 
 import string
 import random
 import sys
 
 class PasswordGenerator:
+    """Generate passwords without retaining settings between calls."""
+
     def __init__(self):
         pass
 
     def generate_random_password(self, min_length=8, max_length=16, fixed_length=8, lowercase=False, uppercase=False, digits=False, special_characters=False):
-        """Return a password sampled from the character groups enabled by the flags.
+        """Return a password drawn from the enabled character groups.
 
-        Choose a length uniformly from `min_length` through `max_length`, then
-        draw each character independently from the combined pool using `random`.
-        The bounds determine the length even when `fixed_length` is supplied.
+        Choose a length uniformly from `min_length` through `max_length`,
+        inclusive. `fixed_length` is unused.
 
-        Return `Error: No options selected` if generation fails.
+        The four flags add ASCII lowercase letters, uppercase letters,
+        digits, and punctuation to a shared pool. Each position is sampled
+        independently from that pool using Python's `random` module.
+
+        If generation fails, return the string `"Error: No options selected"`.
         """
         try:
             string_size = random.randint(min_length, max_length)

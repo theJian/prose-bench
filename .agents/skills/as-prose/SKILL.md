@@ -11,6 +11,8 @@ Write comments for people reading the source or a diff. Read the implementation,
 - **Public API.** Use a doc comment or docstring by the declaration. Lead with what the operation accomplishes. Clarify what callers supply, receive, or change when the signature leaves it unclear. Explain the governing principle when the interface and result alone leave a question about why that result follows.
 - **Inline comments.** Put a reason, invariant, or constraint beside the decision it explains. Let the code express routine mechanics.
 
+For Javadoc, document every declared parameter with `@param`, including ignored parameters. Use `@return` for a non-void result and `@throws` for declared exceptions. For other formats, use the project’s established sections or tags where present. Plain prose is sufficient when the project has no such convention.
+
 ## Match depth to the reader's question
 
 Use a single phrase for the overall effect of routine transformations. For example, this is the complete public comment for a routine import:
@@ -30,4 +32,4 @@ Use paragraphs for distinct ideas, lists for parallel items, and backticks for i
 
 ## Check the result
 
-Review one function at a time. From the comments and declaration alone, state what a caller supplies and what the operation returns, writes, or otherwise changes. For a complex process, also describe the key handoffs, state changes, or cause of the result. Read the explanation in order. Move definitions before the sentences that use them and connect transitions that skip a handoff or a cause. Open the body to check that account against the code and callers. If a simple contract names individual cleanup or selection rules, try reading just the combined outcome. Keep it as the whole account of those rules if it still explains how the output relates to the input. For comment-only edits, check executable equivalence. Run relevant tests for code changes.
+Review one function at a time. From the comments and declaration alone, state what a caller supplies and what the operation returns, writes, or otherwise changes. For a complex process, also describe the key handoffs, state changes, or cause of the result. Read the explanation in order. Move definitions before the sentences that use them and connect transitions that skip a handoff or a cause. Open the body to check that account against the code and callers. If a simple contract names individual cleanup or selection rules, try reading just the combined outcome. Keep it as the whole account of those rules if it still explains how the output relates to the input. Verify referenced file and symbol names. Run Javadoc with doclint’s missing checks enabled, or use the project’s existing documentation checks for other formats. Inspect warnings for the declarations you documented, even when the command succeeds. For comment-only edits, check executable equivalence. Run relevant tests for code changes.

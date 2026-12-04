@@ -1,24 +1,25 @@
-"""Encode text with a Huffman code table from `huffman.cpp`.
+"""Encode text with the Huffman code table written by `huffman.cpp`.
 
-Run this script to call `compress` with the source text, code table and output
-file paths. `decompressor.py` needs the output file and the same code table to
-read the encoded symbols.
+Run this script to supply paths to `compress`. It reads a table with one
+symbol and code per line, separated by a literal space. The final space on
+each line is the separator, which leaves a leading space symbol intact.
+`decompressor.py` reads the resulting text bits with the same table.
 """
 
 import math
+
+
 def compress(ifile, codes, ofile):
-    """Encode the trimmed text at `ifile` with the code table at `codes`.
+    """Replace `ofile` with the Huffman encoding of supported text from `ifile`.
 
-    Keep letters and whitespace that have table entries after uppercasing.
-
-    Replace `ofile` with the concatenated codes as plain text `0` and `1`
-    characters. Print the difference in Shannon entropy between the trimmed
-    source text and the encoded text.
+    Use the table at `codes` to look up the letters and whitespace in the
+    trimmed, uppercased input. Write the concatenated codes as text digits
+    and print the per-character entropy of the trimmed input minus that
+    of the encoded output.
     """
     symbol_codes = {}
     with open(codes, 'r') as f:
         for line in f:
-            # Split at the last space so the symbol itself can be a space.
             last_space_index = line.rfind(' ')
             if last_space_index != -1:
                 symbol = line[:last_space_index]
@@ -36,8 +37,10 @@ def compress(ifile, codes, ofile):
     with open(ofile, 'w') as f:
         f.write(compressed)
     entropy(itext,compressed)
+
+
 def entropy(a,b):
-    """Print the Shannon entropy per character of `a` minus that of `b`."""
+    """Print the per-character Shannon entropy of `a` minus that of `b`."""
     D = {}
     E = {}
     for i in a:

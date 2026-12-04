@@ -1,4 +1,8 @@
-"""Run a Tkinter window whose checkboxes call `get_password` when toggled."""
+"""Run a Tkinter password generator with four character-group checkboxes.
+
+Each checkbox calls `get_password` when toggled. The callback passes the
+current checkbox values to `PasswordGenerator` and displays its result.
+"""
 
 import tkinter as tk
 from password_generator import PasswordGenerator
@@ -11,7 +15,7 @@ l = tk.Label(window, bg='white', width=60, text='Click on Generate to generate a
 l.pack()
 
 def get_password():
-    """Generate a password from the current selections and show the returned text."""
+    """Replace the result label with a password or the generator's error message."""
     display_text = PasswordGenerator().generate_random_password(lowercase=lowercase_check.get(), uppercase=uppercase_check.get(),
                                                                 digits=digit_check.get(), special_characters=special_check.get())
     l.config(text=display_text)

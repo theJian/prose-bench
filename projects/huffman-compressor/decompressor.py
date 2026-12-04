@@ -1,21 +1,23 @@
-"""Decode the text bit stream written by `compressor.py`.
+"""Decode the text bits written by `compressor.py`.
 
-Run this script to call `decompress` with the encoded file, the same code
-table used to encode it, and the output file path.
+Run this script to supply paths to `decompress`, using the same code table
+from `huffman.cpp` that the compressor used. Each table row holds a symbol
+and its code. The final space on the row is the separator, so a space can
+itself be the symbol.
 """
 
-def decompress(ifile, codes,ofile):
-    """Decode the first line of `ifile` using `codes` and replace `ofile`.
 
-    Each nonempty Huffman code ends at a leaf, so it cannot be the start of
-    another code. Emit the corresponding symbol as soon as the accumulated
-    bits match a code, then start collecting bits for the next symbol. An
-    unmatched suffix produces no output.
+def decompress(ifile, codes,ofile):
+    """Decode the first line of `ifile` with the table at `codes`.
+
+    A Huffman code ends at a leaf of the coding tree, so a match identifies
+    a complete symbol immediately. Accumulate bits until they match a code,
+    emit its symbol, and start the next code. Replace `ofile` with the
+    decoded symbols. Any unmatched suffix is discarded.
     """
     symbol_codes = {}
     with open(codes, 'r') as f:
         for line in f:
-            # Split at the last space so the symbol itself can be a space.
             last_space_index = line.rfind(' ')
             if last_space_index != -1:
                 symbol = line[:last_space_index]
