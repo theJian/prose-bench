@@ -1,26 +1,24 @@
-/**
- * Build a Huffman codebook from a text file. generateHuffmanCodes folds letter
- * case, counts symbols, and builds a tree by repeatedly merging the two least
- * frequent nodes. main prompts for the training and output paths, then
- * prints and saves the codebook used by compressor.py and decompressor.py.
- *
- * Use LF line endings in training files to keep carriage returns out of the
- * codebook. Each row holds one symbol, a space separator, and its code.
- * The second row below begins with two spaces, for the symbol and separator.
- *
- * ```text
- * A 0
- *   1
- * ```
- */
+/// @file
+/// Build the Huffman code table that `compressor.py` and `decompressor.py`
+/// share. The command counts letters in uppercase and preserves whitespace
+/// within each input line. It writes a symbol, separator space, and code per
+/// row.
+///
+/// For example, `A   A` produces these rows. The bars mark row boundaries
+/// and are omitted from the file.
+///
+///     |A 0|
+///     |  1|
+///
+/// In the second row, the first space is the symbol and the second is the
+/// separator. Both Python scripts split at the last space to preserve it.
+
 #include <iostream>
 #include <fstream>
 #include <unordered_map>
 #include <string>
 #include <queue>
 using namespace std;
-
-// Leaves hold input symbols. A branch carries the combined count of its children.
 struct Node{
     char symbol;
     unsigned freq;
@@ -30,15 +28,13 @@ struct Node{
     Node(char symbol, unsigned freq) : symbol(symbol), freq(freq), left(nullptr), right(nullptr) {}
 };
 
-// Order the priority queue so the least frequent node comes first.
 struct comp{
     bool operator()(Node *l, Node *r){
         return l->freq > r->freq;
     }
 };
 
-// Recursively fill huffmanCodes with leaf codes below root, starting with
-// prefix str. The CLI uses the queue traversal in generateHuffmanCodes.
+/// Record the codes below `root`, extending the path prefix `str`.
 void printCodes(Node *root, string str, unordered_map<char, string> &huffmanCodes){
     if (!root){
         return;
@@ -49,10 +45,16 @@ void printCodes(Node *root, string str, unordered_map<char, string> &huffmanCode
         huffmanCodes[root->symbol] = str;
     }
 }
-
-// Return codes for letters and whitespace in ASCII input, folding letters to
-// uppercase. Newline delimiters are skipped. The input must contain at least
-// one eligible character within a line. A lone symbol has an empty code.
+/// Build a symbol-to-code table from `input`, which must contain at least
+/// one supported symbol. A single distinct symbol receives the empty code.
+///
+/// Each symbol starts as a leaf weighted by its frequency. Repeatedly merge
+/// the two lightest trees under a parent weighted by their combined count.
+/// The resulting tree tends to put frequent symbols on shorter paths.
+///
+/// A code is the path from the root to a leaf, with `0` for left and `1`
+/// for right. Because symbols live only at leaves, reaching one ends the
+/// current code and the decoder can start the next code immediately.
 unordered_map<char, string> generateHuffmanCodes(istream &input) {
     unordered_map<char, unsigned> freq;
     string line;
@@ -84,7 +86,6 @@ unordered_map<char, string> generateHuffmanCodes(istream &input) {
     unordered_map<char, string> huffmanCodes;
     queue<pair<Node *, string>> q;
     q.push({root, ""});
-    // Each path from root to leaf forms a code, with 0 for left and 1 for right.
     while (!q.empty()) {
         Node *current = q.front().first;
         string currentCode = q.front().second;
@@ -102,9 +103,6 @@ unordered_map<char, string> generateHuffmanCodes(istream &input) {
     delete root;
     return huffmanCodes;
 }
-
-// Prompt for a readable training file and a writable destination. Write the
-// codebook to both the terminal and the destination.
 int main(){
     string file;
     cout<<"Enter file name: ";

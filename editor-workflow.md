@@ -13,17 +13,16 @@ skill falls short. Read the [accepted lessons](learnings.md) before revising it.
 
 Try each revision in a fresh runner. Review its diff and any new files against
 the reader problem and the accepted lessons. If the problem persists, revise
-the skill and try again. Never hand-edit the output, independently explore
-benchmark implementations, or read internal reviews.
+the skill and try again. Never hand-edit the output or independently explore
+benchmark implementations.
 
 ## Rules for every trial
 
 - **Original project files.** Run `scripts/prepare-trial <project>` to reset the project to `main`, discarding local changes.
 - **Independent runner.** Test one project at a time, each in a fresh session
-  with write access to its target and support for the skill’s nested reviewers.
-  Send only the fixed prompt below. Keep editor history, the goal, human
-  feedback, and accepted lessons out of the runner’s context. If nested
-  reviewers are unavailable, use a fresh top-level session or report the limitation.
+  with write access to its target. Send only the fixed prompt below. Keep editor
+  history, the goal, human feedback, and accepted lessons out of the runner’s
+  context.
 
 Preserve `SOURCES.json`, `NOTICE`, and `LICENSE`. Do not weaken checks,
 force-push, or fix unrelated benchmark bugs.
@@ -39,8 +38,7 @@ with the original where practical. Check whether the comments and declarations
 give an accurate picture of how the module and its public operations work
 before opening their bodies. Look for places where layout makes information
 hard to find, where the reader has to reread, and where they still have to
-trace code line by line to establish basic behavior. A subagent's assessment
-can identify candidate problems for human review.
+trace code line by line to establish basic behavior.
 
 Only a human’s explicit `clean` accepts the revision they reviewed. Once that
 revision is accepted, leave its PR and branch untouched. Never merge the PR.

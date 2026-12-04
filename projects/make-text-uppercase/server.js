@@ -1,10 +1,4 @@
-/**
- * @file Starts the Express server for the uppercase converter on port 3000.
- * Static assets come from the `express` directory relative to the working
- * directory. Requests that reach the fallback receive `express/index.html`
- * from this project's directory.
- */
-
+/** Serve the case converter page and its assets. The browser performs the conversion. */
 const http = require('http');
 const express = require('express');
 const path = require('path');
@@ -13,6 +7,7 @@ const app = express();
 app.use(express.json());
 app.use(express.static("express"));
 
+// Serve the page for requests that the static middleware leaves unhandled.
 app.use('/', function(req, res) {
     res.sendFile(path.join(__dirname + '/express/index.html'));
 

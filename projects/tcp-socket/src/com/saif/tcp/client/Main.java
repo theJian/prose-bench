@@ -9,18 +9,15 @@ import java.net.SocketTimeoutException;
 import java.util.Scanner;
 
 /**
- * Runs the console side of a line-based TCP echo session. The client uses
- * one connection and prints each reply before prompting for another line.
+ * Console client for the line-based TCP echo server. One connection carries the
+ * whole session. The client sends one line and waits for its echo before taking
+ * the next line from the console.
  */
 public class Main {
 
     /**
-     * Connects to {@code localhost:5000}. If a socket read times out after five
-     * seconds, the client reports the timeout and exits. A line that lowercases
-     * to {@code exit} is sent as the final message, and the client closes the
-     * connection without reading a reply.
-     *
-     * @param args command-line arguments, which are ignored
+     * Connect to the local echo server and print each reply. Socket reads time
+     * out after five seconds waiting for data.
      */
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
@@ -33,6 +30,7 @@ public class Main {
                 System.out.println("Enter string: ");
                 toServer = scanner.nextLine();
                 output.println(toServer);
+                // The server closes the connection without an echo for `exit`.
                 if (!toServer.toLowerCase().equals("exit")) {
                     String fromServer = input.readLine();
                     System.out.println(fromServer);

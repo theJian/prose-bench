@@ -1,8 +1,8 @@
-"""Show a Tkinter password generator driven by four character-set checkboxes.
+"""Display generated passwords in a Tkinter window.
 
-The window stores the checkbox selections in Tkinter variables. Each toggle
-calls get_password, which passes all four selections to PasswordGenerator and
-puts the resulting password or error message in the display label.
+The checkboxes hold the selected character groups. Each toggle calls
+`get_password` to pass the current selection to `PasswordGenerator` and
+display the result in the label.
 """
 
 import tkinter as tk
@@ -12,20 +12,14 @@ window = tk.Tk()
 window.title('Password Generator')
 window.geometry('400x200')
 
-password_label = tk.Label(window, bg='white', width=60, text='Click on Generate to generate a password')
-password_label.pack()
-
+l = tk.Label(window, bg='white', width=60, text='Click on Generate to generate a password')
+l.pack()
 
 def get_password():
-    """Refresh the display using the currently selected character sets."""
-    display_text = PasswordGenerator().generate_random_password(
-        lowercase=lowercase_check.get(),
-        uppercase=uppercase_check.get(),
-        digits=digit_check.get(),
-        special_characters=special_check.get(),
-    )
-    password_label.config(text=display_text)
-
+    """Refresh the label using the current checkbox selections."""
+    display_text = PasswordGenerator().generate_random_password(lowercase=lowercase_check.get(), uppercase=uppercase_check.get(),
+                                                                digits=digit_check.get(), special_characters=special_check.get())
+    l.config(text=display_text)
 
 lowercase_check = tk.BooleanVar()
 uppercase_check = tk.BooleanVar()

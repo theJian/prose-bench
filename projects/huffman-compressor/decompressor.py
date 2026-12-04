@@ -1,22 +1,21 @@
-"""Recover the symbols in a Huffman digit stream written by compressor.py.
+"""Decode the continuous bit string written by `compressor.py`.
 
-On load, this module prompts for the stream, the same codebook used for
-compression, and the output path, then calls decompress(). That function
-inverts the codebook to look up a symbol for each complete code and saves the
-decoded text.
+`decompress` reads the same table used for encoding, with one symbol and
+its code per line separated by a space, and looks up each code by its bits.
 """
 
 
 def decompress(ifile, codes,ofile):
-    """Decode the first line of ifile using codes and write the result to ofile.
+    """Decode the first line of `ifile` using `codes` and replace `ofile`.
 
-    Emit a codebook symbol at each code match and discard any unmatched suffix.
-    A one-symbol codebook with an empty code yields empty output.
+    Huffman codes end at leaves, so a complete match cannot be the prefix
+    of a longer code. Emit the matched symbol and start a fresh code with
+    the next bit. Any unmatched suffix is discarded.
     """
     symbol_codes = {}
     with open(codes, 'r') as f:
         for line in f:
-            # Using the last space preserves a space symbol before the separator.
+            # Splitting at the last space preserves a literal space symbol.
             last_space_index = line.rfind(' ')
             if last_space_index != -1:
                 symbol = line[:last_space_index]
@@ -33,7 +32,6 @@ def decompress(ifile, codes,ofile):
             current = ''
     with open(ofile, 'w') as f:
         f.write(decompressed)
-
 
 ifile = input("Enter your input (compressed) filename: ")
 codes = input("Enter the filename where you have saved your codes: ")

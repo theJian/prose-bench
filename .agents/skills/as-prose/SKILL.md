@@ -3,28 +3,29 @@ name: as-prose
 description: Make runtime code easier for people to understand and review one function at a time. Use when improving readability or documenting modules and public APIs.
 ---
 
-Write for a person reading the source. After reading the module and API documentation and looking at the declarations, they should have a roughly accurate picture of how the code works. They can then open a function body to verify its implementation without first tracing the whole module line by line. Write comments about the code and its behavior. Use function-level review to test how well the comments explain it.
+Write for a person scanning the source or a diff. Give them a picture of the module and enough context to review functions individually. Read the implementation, declarations, relevant callers, and tests. Preserve behavior and public interfaces unless changes are authorized.
 
-Read the implementation, declarations, relevant callers, and tests. Preserve behavior and public interfaces unless the task authorizes changes. Improve names or structure where that makes the code easier to understand within scope.
+## What each comment does
 
-## Document the module and its public API
+- **Module overview.** Use the language's module documentation convention. Explain what the module is, what problem it solves, and how its public entry points fit together. Make the main handoffs and ownership visible where they matter. A simple module can do this in one sentence.
+- **Public API.** Use a doc comment or docstring by the declaration. Lead with what the operation accomplishes. Clarify what callers supply, receive, or change when the signature leaves it unclear. Explain the governing principle when it helps the reader understand the operation.
+- **Inline comments.** Put a reason, invariant, or constraint beside the decision it explains. Let the code express routine mechanics.
 
-Give each runtime implementation module a leading overview using the language's documentation conventions. Explain its responsibility and how it works at module scale. Where relevant, show what triggers work, who owns state, what collaborators do, and how results reach their consumers. Make the public interface recognizable using its actual names. Include shared assumptions when they affect behavior. A simple module may need only one sentence. Tests, type-only declarations, re-exports, static configuration, and data-only files can document useful details where they occur.
+## Match depth to the reader's question
 
-Document each public function or method at its declaration, or in the language's customary location. Describe the operation as a whole. Group routine steps into a single behavior, such as “normalizes input before lookup.” Add specifics when they materially affect how a reader uses the API or understands its design. Apply the same principle to other public APIs, including types and callbacks, where their contracts need explanation.
+For simple information, say enough for the reader to grasp the result at a glance. Use a single phrase for the overall effect of routine transformations. For example, this is the complete public comment for a routine import:
 
-Put reasons and constraints that matter inside a function beside the relevant code. Let names and structure carry ordinary mechanics. Keep shared explanations in one place and details close to the operations they describe.
+> Write the normalized, supported records from `source` to `destination`.
+> Replaces the destination and reports the number imported.
 
-## Make the source easy to read
+For a function whose job is producing a new representation, summarize preprocessing as the overall change in fidelity, such as operating on a normalized subset. Save exact preprocessing rules for APIs whose purpose is to specify those rules. Describe shared formats precisely where producers and consumers must agree.
 
-Choose the form that makes the information easy to find and understand in the source or diff. Use short paragraphs for distinct ideas, lists for several named operations, or a small call example for a relationship that is easier to see in code. Use a literal block with representative lines when the exact data format matters. For example, a Huffman codebook can contain a row with two leading spaces, one for the symbol and one for the separator. Show the actual row, make its boundaries visible, and explain the significant spaces. Check examples against the actual interface, parser, or producer.
+For an unfamiliar algorithm, a multi-stage handoff, or a stateful interaction, give the reader a mental model they can follow. Start with the big picture, then unpack the relationships that make it work. For example, an upload queue may need to explain how saving queues work, how a worker batches it, and why a retry can send a batch again. A flow diagram can show who hands data to whom, and a worked example can show what happens when a batch is retried. Give each idea enough room to make sense. In a long comment, separate the contract, the principle, and any example into distinct paragraphs.
 
-Look at the resulting comments in place. Check that a person scanning the source can find the main behavior and its important qualifications, and that indentation, wrapping, and significant whitespace support that reading. Check rendered documentation when available. Choose the amount of explanation and presentation to suit the code.
+## Format for human readers
 
-## Verify the result
+Put the main idea first. Use paragraphs for distinct ideas, lists for parallel items, and backticks for identifiers in prose, including parameters, variables, functions, and types. Keep diagrams and examples easy to read in the source. Introduce a shared format in its module overview and show literal samples on their own indented or fenced lines when layout matters. For a row where a space is both a symbol and a separator, mark the row boundaries and explain each space. Verify samples against the producer or consumer.
 
-Review the diff and check the documented behavior against the implementation and callers. For comment-only edits, verify that executable code is unchanged. For implementation changes, run the relevant checks.
+## Check the result
 
-When available, ask a fresh read-only reviewer subagent to use [the reviewer brief](references/reviewer.md). Give it the target paths and scope with no prior findings or proposed conclusions. Correct material problems and get a fresh review when the changes need another check. If delegation is unavailable, apply the brief yourself and report that limitation. Report material findings that remain open.
-
-Treat the subagent's assessment as a preliminary check. Judge the skill's effectiveness from people reading the actual source or diff. Compare with the original where possible and look for correct understanding from comments and declarations, less rereading, and less line-by-line tracing to establish what a function does.
+Read the comments with the declarations before looking at function bodies. Check that a reader can grasp the result at a glance and explain the important relationships in a complex process. If a simple contract still lists a routine sequence, revise it to state its combined consequence. Check the explanation against the implementation and callers. For comment-only edits, check executable equivalence. Run relevant tests for code changes.

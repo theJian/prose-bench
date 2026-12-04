@@ -1,17 +1,8 @@
--- Show possible next keys for Normal and Visual mode mappings in Neovim.
--- setup enables the module and registers editor events that call refresh.
--- refresh indexes global and buffer-local mappings for the current buffer,
--- omitting left-hand sides that contain <Plug> or <SNR>. Buffer-local
--- mappings take precedence. A buffer-local trigger requires a safe first
--- key that starts a longer indexed sequence and has no exact mapping.
---
--- Neovim's mapping timeout gives longer mappings time to match before it
--- invokes the trigger. The trigger calls show, which captures the count and
--- register and reads continuations. When input pauses, show displays the
--- next keys in a floating window that leaves focus in the editing window.
--- Neovim resolves the collected sequence when the session completes.
--- The module keeps the indexes and triggers per buffer and mode, and reuses
--- one scratch buffer for the panel. disable removes the module's resources.
+--- Show continuations for Neovim mappings in a floating panel.
+--- `setup` installs buffer-local triggers for prefixes. `refresh` keeps their
+--- mapping index current, and `show` uses it to guide input before handing the
+--- keys back to Neovim for normal mapping resolution. `disable` removes the
+--- triggers and panel.
 local M = {}
 local api, fn = vim.api, vim.fn
 local defaults = {
@@ -30,11 +21,13 @@ local function raw(lhs)
 	return vim.keycode(lhs)
 end
 
+-- The index and input reader share Neovim's encoded key strings. Each trie
+-- edge is one key, which may be a UTF-8 character or a three-byte special key.
+-- A modifier triplet belongs to the key that immediately follows it.
 local function tokens(keys)
 	local result, i = {}, 1
 	while i <= #keys do
 		local start = i
-		-- Neovim encodes modifiers as a three-byte prefix on the following key.
 		if keys:byte(i) == 128 and keys:byte(i + 1) == 252 then
 			i = i + 3
 		end
@@ -69,7 +62,7 @@ local function cancel()
 	if active and not active.cancelled then
 		active.cancelled = true
 		if active.reading then
-			-- Wake getcharstr so show can finish after an editor event cancels it.
+			-- Wake the blocking read so the cancelled session can unwind.
 			api.nvim_feedkeys(raw '<Esc>', 'ni', false)
 		end
 	end
@@ -86,7 +79,7 @@ local function detach(buf, mapping_mode, only_key)
 		if index then
 			for _, map in ipairs(api.nvim_buf_get_keymap(buf, m)) do
 				local key = raw(map.lhs)
-				-- A user may have replaced the trigger since the index was built.
+				-- Delete the mapping only if the installed callback is still ours.
 				if (not only_key or key == only_key) and index.owned[key] and map.callback == index.owned[key] then
 					vim.keymap.del(m, map.lhs, { buffer = buf })
 					index.owned[key] = nil
@@ -96,8 +89,8 @@ local function detach(buf, mapping_mode, only_key)
 	end
 end
 
--- Build a trie with one edge per key, including multi-byte keys. Each node
--- holds an exact mapping when one exists and counts mappings at or below it.
+-- Index the effective mappings for one buffer and mode, with local mappings
+-- taking precedence. Each node counts the mappings at or below that prefix.
 local function build(buf, mapping_mode)
 	local maps = {}
 	for _, list in ipairs { api.nvim_get_keymap(mapping_mode), api.nvim_buf_get_keymap(buf, mapping_mode) } do
@@ -184,6 +177,7 @@ local function render(active, node)
 	local pages = math.ceil(#items / size)
 	active.page = math.min(active.page or 1, pages)
 	active.pages = pages
+	-- Mapped continuations take precedence over page navigation.
 	active.down = not node.children[raw(state.opts.page_down)] and raw(state.opts.page_down) or nil
 	active.up = not node.children[raw(state.opts.page_up)] and raw(state.opts.page_up) or nil
 	local title = fn.keytrans(active.prefix)
@@ -200,12 +194,14 @@ local function render(active, node)
 		end
 	end
 	local lines, highlights = { fit(title, width) }, {}
+	-- The sorted items fill each column from top to bottom.
 	for row = 1, rows do
 		local line = ''
 		for col = 1, cols do
 			local item = items[(active.page - 1) * size + (col - 1) * rows + row]
 			if item then
 				local text = fit(item.key .. '  ' .. item.text, cell - 2)
+				-- Extmark positions are byte offsets. Padding uses screen cells.
 				highlights[#highlights + 1] = { row, #line, #line + math.min(#item.key, #text) }
 				line = line .. text .. string.rep(' ', cell - fn.strdisplaywidth(text))
 			end
@@ -245,15 +241,15 @@ local function render(active, node)
 	vim.cmd.redraw()
 end
 
+-- Attach triggers to single-key roots that have continuations. Exact mappings
+-- and keys needed for native input such as counts and operators keep precedence.
 local function attach(buf, mapping_mode, index)
 	for key, child in pairs(index.root.children) do
-		-- Leave native count, register, cancellation, operator and macro keys alone.
 		local unsafe = key:match '^[0-9"\27]$' or key == raw '<C-c>' or (mapping_mode == 'n' and key:match '^[dcyrq@]$')
 		if not child.map and next(child.children) and not unsafe then
 			local callback = function()
-				-- Insert-mode <C-o> allows one Normal-mode command. Replay it
-				-- without showing hints so that the command runs in that context.
 				if api.nvim_get_mode().mode:match '^ni' then
+					-- Restore the one-command Normal mode started by Insert's `<C-o>`.
 					replay {
 						buf = buf,
 						mode = mapping_mode,
@@ -276,14 +272,14 @@ local function attach(buf, mapping_mode, index)
 	end
 end
 
--- Rebuild the current buffer's mapping index and update its prefix triggers.
--- Call after changing mappings if no refresh event follows. An active hint
--- or pending replay defers the rebuild until that work finishes.
+--- Rebuild the current buffer's hints and triggers after mapping changes.
+--- An active hint session or replay defers the rebuild until input settles.
 function M.refresh()
 	if not state.enabled then
 		return
 	end
 	if state.replaying or state.active then
+		-- Keep the index stable during hints and leave the trigger detached during replay.
 		state.pending = true
 		return
 	end
@@ -308,7 +304,7 @@ local function request_refresh()
 	state.queued = true
 	local generation = state.generation
 	vim.schedule(function()
-		-- A queued refresh from before disable or setup belongs to the old state.
+		-- A later setup or disable owns a different set of caches and triggers.
 		if state.generation == generation then
 			state.queued = false
 			M.refresh()
@@ -317,25 +313,31 @@ local function request_refresh()
 end
 
 replay = function(active)
-	-- Remove the trigger for this sequence before replay so the keys reach
-	-- Neovim's mapping resolver. SafeState refreshes it after replay.
+	-- Leave the first key free of our trigger until Neovim finishes replaying.
 	detach(active.buf, active.mode, tokens(active.prefix)[1])
 	state.replaying = true
 	local context = (active.register ~= '"' and '"' .. active.register or '')
 	if active.register == '=' then
-		-- Accept the previous expression without typing it again.
+		-- An empty prompt reuses the user's previous expression.
 		context = context .. raw '<CR>'
 	end
 	context = context .. (active.count > 0 and tostring(active.count) or '')
 	api.nvim_feedkeys((active.temporary and raw '<C-o>' or '') .. context .. active.prefix, 'mi', false)
 end
 
--- Continue a prefix in Neovim key notation, such as '<Space>w'. Show hints
--- while waiting for input. Give Neovim the sequence when it leaves the
--- index or reaches an exact mapping, even if longer mappings share it.
--- Escape, Ctrl-C, or leaving the editing context cancels the sequence.
--- Macro playback skips the hint loop.
--- Requires setup, a configured current mode, and no other active prompt.
+--- Guide input from a prefix written in Neovim mapping notation, such as `g`
+--- or `<leader>p`. Use the current buffer and configured Normal or Visual mode.
+---
+--- The trigger runs after Neovim has had a chance to resolve longer mappings.
+--- While the accumulated keys are an incomplete prefix, the guide consumes
+--- queued input and shows the panel when it needs to wait for another key.
+--- An exact mapping or a sequence outside the index hands control back to
+--- Neovim. For example, with only `gx` indexed under `g`, a second `g` closes
+--- the guide and replays `gg`, letting Neovim run its built-in command.
+---
+--- Replay restores the initiating count and register and lets Neovim resolve
+--- the full sequence. Escape and Ctrl-C close the panel and return the
+--- cancellation key to Neovim when the originating buffer is still current.
 function M.show(prefix)
 	local mapping_mode = mode()
 	if not state.enabled or state.active or not vim.tbl_contains(state.opts.modes, mapping_mode) then
@@ -362,7 +364,6 @@ function M.show(prefix)
 			end
 			local key = fn.getcharstr(0)
 			if key == '' then
-				-- Consume queued keys first so fast continuations skip rendering.
 				render(active, node)
 				active.reading = true
 				key = fn.getcharstr()
@@ -395,8 +396,6 @@ function M.show(prefix)
 		replay(active)
 	else
 		if active.cancel_key and api.nvim_get_current_buf() == active.buf then
-			-- Let a user's cancel key also act in the editing mode, for example
-			-- to exit a Visual selection.
 			api.nvim_feedkeys(active.cancel_key, 'ni', false)
 		end
 		if state.pending then
@@ -405,9 +404,8 @@ function M.show(prefix)
 	end
 end
 
--- Cancel an active hint and release this module's mappings, event handlers,
--- and panel buffer. Mappings that replaced the module's triggers survive.
--- Safe to call before setup or after a previous disable.
+--- End the current hint session and release this setup's triggers, panel, and
+--- autocommands. User mappings that replaced triggers keep their definitions.
 function M.disable()
 	cancel()
 	for buf in pairs(state.caches) do
@@ -422,13 +420,10 @@ function M.disable()
 	state = { caches = {}, generation = state.generation + 1 }
 end
 
--- Enable the module, replacing any previous setup. Options default to the
--- values above. Set modes with 'n' and 'x', and use groups to label existing
--- prefixes that have no exact mapping. Write group keys in Neovim key
--- notation. max_height includes the title and must be at least 2.
--- min_column_width must be at least 8. page_down and page_up apply when
--- there are multiple pages. A mapping continuation takes precedence if it
--- shares a paging key.
+--- Enable hints with optional mapping `modes`, prefix `groups`, panel dimensions,
+--- and paging keys. Calling `setup` again replaces the previous configuration.
+--- The current buffer is indexed immediately. Editor events refresh other
+--- buffers as they become current.
 function M.setup(opts)
 	M.disable()
 	state.opts = vim.tbl_deep_extend('force', defaults, opts or {})
@@ -453,6 +448,7 @@ function M.setup(opts)
 		group = state.augroup,
 		callback = function()
 			if state.replaying then
+				-- Native input has settled, so prefix triggers can be installed again.
 				state.replaying = false
 				M.refresh()
 			end
