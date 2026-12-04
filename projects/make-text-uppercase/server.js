@@ -1,7 +1,6 @@
 /**
- * @file Serves the uppercase converter from the `express` directory on port 3000.
- * Start it with `npm start` from this directory so Express can find the assets.
- * Requests that reach the fallback handler receive `express/index.html`.
+ * Serves the uppercase converter page and its assets on port 3000.
+ * The page loads `express/script.js` to convert text in the browser.
  */
 const http = require('http');
 const express = require('express');

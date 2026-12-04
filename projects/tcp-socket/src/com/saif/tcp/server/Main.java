@@ -4,19 +4,13 @@ import java.io.IOException;
 import java.net.ServerSocket;
 
 /**
- * Entry point for the TCP echo server. Clients exchange one line at a time.
- * Each input line receives an echo unless it equals {@code exit}, ignoring
- * letter case, which ends the session.
+ * Entry point for the TCP echo server. The listener hands each accepted socket
+ * to a {@link ServerThread}, which handles that client while the listener
+ * accepts more connections.
  */
 public class Main {
 
-    /**
-     * Listens on port 5000 and hands each accepted socket to a new
-     * {@link ServerThread}. Each worker owns its client socket, leaving the
-     * listener free to accept the next connection.
-     *
-     * @param args command-line arguments, ignored
-     */
+    /** Listens on port {@code 5000} until an I/O error stops the listener. */
     public static void main(String[] args) {
         try (ServerSocket serverSocket = new ServerSocket(5000)) {
             while (true) {

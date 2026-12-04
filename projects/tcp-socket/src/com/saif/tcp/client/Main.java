@@ -9,17 +9,16 @@ import java.net.SocketTimeoutException;
 import java.util.Scanner;
 
 /**
- * Console client for the {@linkplain com.saif.tcp.server.Main TCP echo server}
- * at {@code localhost:5000}.
+ * Console client for the TCP echo server. Run {@link #main(String[])} to send
+ * lines from standard input and print the server's replies.
  */
 public class Main {
 
     /**
-     * Sends lines from standard input and prints the server's echo after each line.
-     * Entering {@code exit} in any letter case sends the final line and closes the
-     * socket immediately. Socket reads time out after five seconds of waiting.
-     *
-     * @param args command-line arguments, ignored
+     * Connects to {@code localhost:5000} with a five-second socket read timeout.
+     * The client reads a reply after sending each line. If the line lowercases
+     * to {@code exit}, the server closes the connection without a reply, so the
+     * client closes its socket as soon as it sends that line.
      */
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
