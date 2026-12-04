@@ -2,27 +2,24 @@ package com.saif.tcp.server;
 
 import java.io.IOException;
 import java.net.ServerSocket;
-import java.net.Socket;
 
 /**
- * Listens for TCP connections on port 5000. {@link #main(String[])} starts a
- * {@link ServerThread} for each connection so it can accept the next client
- * while existing clients exchange lines with their workers.
+ * Accepts connections for the TCP echo server. A separate {@link ServerThread}
+ * owns each accepted socket, so one client can wait for input while the server
+ * accepts another connection.
  */
 public class Main {
 
     /**
-     * Opens the listening socket and hands each accepted socket to a worker.
-     * An I/O failure while opening or accepting ends the listener and prints
-     * the error. Each worker owns and closes its accepted socket.
+     * Listens on port 5000 and starts a worker for each client. A failure to
+     * open the listener or accept a connection ends the accept loop.
      *
-     * @param args unused command-line arguments
+     * @param args command-line arguments, which are ignored
      */
     public static void main(String[] args) {
         try (ServerSocket serverSocket = new ServerSocket(5000)) {
             while (true) {
-                Socket clientSocket = serverSocket.accept();
-                new ServerThread(clientSocket).start();
+                new ServerThread(serverSocket.accept()).start();
             }
 
         } catch (IOException e) {

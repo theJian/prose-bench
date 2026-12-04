@@ -6,29 +6,28 @@ import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.net.Socket;
 
-/**
- * Owns one accepted client socket. The server starts this thread to run the
- * line-based echo loop independently of the listener and other clients.
- */
+/** Handles one line-based echo session on a socket accepted by {@link Main}. */
 public class ServerThread extends Thread {
-    private final Socket socket;
+    private Socket socket;
 
     /**
-     * Takes ownership of a connected socket. Call {@link #start()} to begin
-     * handling the client and let the worker close the socket when it finishes.
+     * Takes ownership of an accepted socket. Call {@link #start()} to begin
+     * serving the client on this thread.
      *
-     * @param socket the accepted client socket
+     * @param socket connected socket that this worker closes when it finishes
      */
     public ServerThread(Socket socket) {
         this.socket = socket;
     }
 
     /**
-     * Reads and echoes client lines until a line lowercases to {@code exit}.
-     * The exit line receives no echo. The worker closes its socket on exit or
-     * read failure and logs I/O errors from opening the streams or reading.
-     * If the peer closes its output without sending {@code exit}, the loop
-     * keeps reading and attempting to write the literal {@code null}.
+     * Echoes each line until its lowercase form is {@code exit}. The exit
+     * line ends the session without a reply. The worker tries to close the socket
+     * on exit or an I/O exception.
+     *
+     * <p>If the client closes its output without sending {@code exit}, the
+     * worker keeps attempting to send the text {@code null} after each
+     * end-of-stream read.
      */
     @Override
     public void run() {
@@ -39,19 +38,21 @@ public class ServerThread extends Thread {
             PrintWriter output = new PrintWriter(socket.getOutputStream(), true);
 
             while (true) {
-                String line = input.readLine();
-                if (line != null && line.toLowerCase().equals("exit")) {
+                String inputString = input.readLine();
+                if (inputString != null && inputString.toLowerCase().equals("exit")) {
                     break;
                 }
-                output.println(line);
+                output.println(inputString);
             }
         } catch (IOException e) {
             System.out.println("Oops: " + e.getMessage());
         } finally {
             try {
                 socket.close();
-            } catch (IOException ignored) {
+            } catch (IOException e) {
+
             }
         }
+
     }
 }

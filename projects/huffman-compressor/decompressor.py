@@ -1,23 +1,22 @@
-"""Decode the text digits written by compressor.py using the same codebook.
+"""Recover the symbols in a Huffman digit stream written by compressor.py.
 
-Running or importing this script prompts for the encoded input, codebook,
-and output path. The output contains only the uppercase letters and
-whitespace that the compressor encoded.
+On load, this module prompts for the stream, the same codebook used for
+compression, and the output path, then calls decompress(). That function
+inverts the codebook to look up a symbol for each complete code and saves the
+decoded text.
 """
 
 
 def decompress(ifile, codes,ofile):
-    """Decode the first line of ifile and overwrite ofile with its symbols.
+    """Decode the first line of ifile using codes and write the result to ofile.
 
-    Read codes as a map from codes to characters. Accumulate input characters
-    until the buffer matches a code, emit that symbol, and clear the buffer.
-    An unmatched tail is discarded. An empty code never matches because
-    matching starts only after an input character has been read.
+    Emit a codebook symbol at each code match and discard any unmatched suffix.
+    A one-symbol codebook with an empty code yields empty output.
     """
     symbol_codes = {}
     with open(codes, 'r') as f:
         for line in f:
-            # Split at the last literal space to preserve a space symbol.
+            # Using the last space preserves a space symbol before the separator.
             last_space_index = line.rfind(' ')
             if last_space_index != -1:
                 symbol = line[:last_space_index]

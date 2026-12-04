@@ -1,14 +1,18 @@
-// Builds the codebook that compressor.py and decompressor.py share. main
-// prompts for a sample text file and a codebook destination. Each codebook row
-// contains one character, a literal space, and its code as text digits.
-//
-// Example rows, with | marking the row boundaries:
-//     |A 0|
-//     |  10|
-//     |B 11|
-// In the second row, the first space is the character and the second is the
-// separator. Both Python scripts split at the last literal space in the row.
-
+/**
+ * Build a Huffman codebook from a text file. generateHuffmanCodes folds letter
+ * case, counts symbols, and builds a tree by repeatedly merging the two least
+ * frequent nodes. main prompts for the training and output paths, then
+ * prints and saves the codebook used by compressor.py and decompressor.py.
+ *
+ * Use LF line endings in training files to keep carriage returns out of the
+ * codebook. Each row holds one symbol, a space separator, and its code.
+ * The second row below begins with two spaces, for the symbol and separator.
+ *
+ * ```text
+ * A 0
+ *   1
+ * ```
+ */
 #include <iostream>
 #include <fstream>
 #include <unordered_map>
@@ -16,8 +20,7 @@
 #include <queue>
 using namespace std;
 
-/// A Huffman tree node. Leaves represent characters and internal nodes carry
-/// the combined frequency of their children.
+// Leaves hold input symbols. A branch carries the combined count of its children.
 struct Node{
     char symbol;
     unsigned freq;
@@ -27,17 +30,15 @@ struct Node{
     Node(char symbol, unsigned freq) : symbol(symbol), freq(freq), left(nullptr), right(nullptr) {}
 };
 
-/// Orders the priority queue so the lowest-frequency node comes first.
+// Order the priority queue so the least frequent node comes first.
 struct comp{
     bool operator()(Node *l, Node *r){
         return l->freq > r->freq;
     }
 };
 
-/// Recursively adds leaf codes to huffmanCodes, starting with str as the
-/// prefix for root. A null root leaves the map unchanged. Each leaf replaces
-/// any existing code for its character. generateHuffmanCodes performs its own
-/// breadth-first walk.
+// Recursively fill huffmanCodes with leaf codes below root, starting with
+// prefix str. The CLI uses the queue traversal in generateHuffmanCodes.
 void printCodes(Node *root, string str, unordered_map<char, string> &huffmanCodes){
     if (!root){
         return;
@@ -49,12 +50,9 @@ void printCodes(Node *root, string str, unordered_map<char, string> &huffmanCode
     }
 }
 
-/// Reads lines from input through EOF, omitting their newline delimiters.
-/// Counts uppercase forms of letters and also counts whitespace. Repeatedly
-/// merges the two least frequent nodes, then returns each leaf's path as a
-/// code, with 0 for a left edge and 1 for a right edge.
-/// input must contain at least one counted character. With a single distinct
-/// character, its code is empty because it is the root and has no path edges.
+// Return codes for letters and whitespace in ASCII input, folding letters to
+// uppercase. Newline delimiters are skipped. The input must contain at least
+// one eligible character within a line. A lone symbol has an empty code.
 unordered_map<char, string> generateHuffmanCodes(istream &input) {
     unordered_map<char, unsigned> freq;
     string line;
@@ -86,6 +84,7 @@ unordered_map<char, string> generateHuffmanCodes(istream &input) {
     unordered_map<char, string> huffmanCodes;
     queue<pair<Node *, string>> q;
     q.push({root, ""});
+    // Each path from root to leaf forms a code, with 0 for left and 1 for right.
     while (!q.empty()) {
         Node *current = q.front().first;
         string currentCode = q.front().second;
@@ -104,9 +103,8 @@ unordered_map<char, string> generateHuffmanCodes(istream &input) {
     return huffmanCodes;
 }
 
-/// Prompts for file paths and opens the destination for overwrite before
-/// reading the sample. Use a different file for the destination. Writes the
-/// resulting codebook rows to standard output and the destination file.
+// Prompt for a readable training file and a writable destination. Write the
+// codebook to both the terminal and the destination.
 int main(){
     string file;
     cout<<"Enter file name: ";

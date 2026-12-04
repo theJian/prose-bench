@@ -1,27 +1,25 @@
-"""Encode text as a string of Huffman digits using a saved codebook.
+"""Write text as a stream of Huffman digits using a saved codebook.
 
-Running or importing this script prompts for the input text file, the
-existing codebook from huffman.cpp, and the output path. The script writes
-one continuous string of text digits and prints an entropy comparison.
-Keep the same codebook for decompressor.py.
+On load, this module prompts for the source, codebook from huffman.cpp, and
+output paths, then calls compress(). That function writes the digit stream
+and calls entropy() to report the difference in character entropy.
+decompressor.py needs the same codebook to recover the encoded symbols.
 """
 
 import math
 
 
 def compress(ifile, codes, ofile):
-    """Encode the text in ifile with the codebook at codes and overwrite ofile.
+    """Read ifile and write its Huffman codes to ofile as literal digits.
 
-    Trim the input at both ends, then look up the uppercase form of each
-    letter or whitespace character. Skip characters without a matching entry
-    and all other characters, including punctuation and digits. Print the
-    entropy difference between the trimmed input and the encoded text.
+    Strip outer whitespace and keep letters and whitespace. Uppercase each
+    retained character and skip it if the result has no entry in codes.
+    Print the entropy difference between the stripped source and digit stream.
     """
     symbol_codes = {}
     with open(codes, 'r') as f:
         for line in f:
-            # A row for the space character starts with two spaces. Only the
-            # last one separates the character from its code.
+            # Using the last space preserves a space symbol before the separator.
             last_space_index = line.rfind(' ')
             if last_space_index != -1:
                 symbol = line[:last_space_index]
@@ -42,12 +40,7 @@ def compress(ifile, codes, ofile):
 
 
 def entropy(a,b):
-    """Print the Shannon entropy per character of a minus that of b.
-
-    Use each string's own character frequencies. An empty string contributes
-    zero. The printed difference compares the distributions, so it does not
-    measure the number of bytes saved by compressing the input.
-    """
+    """Print the Shannon entropy of a minus that of b, in bits per character."""
     D = {}
     E = {}
     for i in a:

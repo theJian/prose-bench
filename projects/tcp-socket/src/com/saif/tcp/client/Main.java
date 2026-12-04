@@ -9,19 +9,18 @@ import java.net.SocketTimeoutException;
 import java.util.Scanner;
 
 /**
- * Runs the console client for the line-based echo server on localhost port 5000.
- * {@link #main(String[])} uses one connection for the console session and
- * prints the server's echoes to the console.
+ * Runs the console side of a line-based TCP echo session. The client uses
+ * one connection and prints each reply before prompting for another line.
  */
 public class Main {
 
     /**
-     * Prompts for lines until one lowercases to {@code exit}. Sends that line
-     * before closing the connection without waiting for a reply. Socket reads
-     * have a five-second timeout. Connection and read errors are printed to the
-     * console and end the session.
+     * Connects to {@code localhost:5000}. If a socket read times out after five
+     * seconds, the client reports the timeout and exits. A line that lowercases
+     * to {@code exit} is sent as the final message, and the client closes the
+     * connection without reading a reply.
      *
-     * @param args unused command-line arguments
+     * @param args command-line arguments, which are ignored
      */
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
@@ -29,17 +28,16 @@ public class Main {
             socket.setSoTimeout(5000);
             BufferedReader input = new BufferedReader(new InputStreamReader(socket.getInputStream()));
             PrintWriter output = new PrintWriter(socket.getOutputStream(), true);
-            while (true) {
+            String toServer;
+            do {
                 System.out.println("Enter string: ");
-                String request = scanner.nextLine();
-                output.println(request);
-                if (request.toLowerCase().equals("exit")) {
-                    break;
+                toServer = scanner.nextLine();
+                output.println(toServer);
+                if (!toServer.toLowerCase().equals("exit")) {
+                    String fromServer = input.readLine();
+                    System.out.println(fromServer);
                 }
-
-                String reply = input.readLine();
-                System.out.println(reply);
-            }
+            } while (!toServer.toLowerCase().equals("exit"));
 
         } catch (SocketTimeoutException s) {
             System.out.println("The socket timed out");

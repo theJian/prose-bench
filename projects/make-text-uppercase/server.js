@@ -1,9 +1,10 @@
 /**
- * Serve the text converter on port 3000. Run from this project directory so
- * Express can find the static files under `express/`. Requests that reach the
- * fallback handler receive `express/index.html`. The page converts text in
- * the browser.
+ * @file Starts the Express server for the uppercase converter on port 3000.
+ * Static assets come from the `express` directory relative to the working
+ * directory. Requests that reach the fallback receive `express/index.html`
+ * from this project's directory.
  */
+
 const http = require('http');
 const express = require('express');
 const path = require('path');

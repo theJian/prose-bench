@@ -1,15 +1,19 @@
-"""Generate password strings for the Tkinter app through ``PasswordGenerator``.
+"""Generate password strings from a caller-selected pool of ASCII characters.
 
-Each call builds a character pool from the selected groups and draws from it
-using Python's non-cryptographic ``random`` module.
+PasswordGenerator.generate_random_password chooses a length and samples from
+the combined character pool on each call. The generator keeps no state between
+calls. It returns either a password or a message suitable for displaying directly.
 """
 
-import random
 import string
-
+import random
+import sys
 
 class PasswordGenerator:
-    """Generate passwords without retaining settings between calls."""
+    """Generate passwords from per-call length bounds and character options."""
+
+    def __init__(self):
+        pass
 
     def generate_random_password(
         self,
@@ -21,19 +25,19 @@ class PasswordGenerator:
         digits=False,
         special_characters=False,
     ):
-        """Return a password of random length within the inclusive bounds.
+        """Generate a password using a length chosen between the inclusive bounds.
 
-        Draw each character independently from the enabled ASCII groups, so
-        characters can repeat and some enabled groups can be absent. The
-        ``fixed_length`` argument is unused.
+        Draw characters with replacement from the combined enabled sets, so
+        any individual set can be absent from the result. A chosen length of
+        zero or less produces an empty string.
 
-        Return ``Error: No options selected`` if generation raises, including
-        when drawing a positive number of characters from an empty pool or
-        when the length range is invalid. A nonpositive length gives an empty
-        string.
+        Invalid bounds and an empty pool with a positive chosen length both
+        return ``Error: No options selected``. The default call has an empty
+        pool because all sets are disabled. The ``fixed_length`` argument is
+        accepted and unused.
         """
         try:
-            password_length = random.randint(min_length, max_length)
+            length = random.randint(min_length, max_length)
             character_pool = ''
             if lowercase:
                 character_pool += string.ascii_lowercase
@@ -44,10 +48,10 @@ class PasswordGenerator:
             if special_characters:
                 character_pool += string.punctuation
 
-            return ''.join(random.choices(character_pool, k=password_length))
+            return ''.join(random.choices(character_pool, k=length))
+
         except:
             return "Error: No options selected"
-
 
 if __name__ == "__main__":
     print(PasswordGenerator().generate_random_password())

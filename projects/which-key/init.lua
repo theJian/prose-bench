@@ -1,6 +1,6 @@
--- Neovim entry point for the which-key example. This file adds its directory
--- to the runtime path and defines the leader and its mappings before setup
--- indexes them. The <leader>w and <leader>b prefixes have named groups.
+-- Standalone Neovim demo for the which_key module. This config loads the
+-- local module, defines sample Space-prefixed mappings, and passes their
+-- group names to setup.
 vim.o.loadplugins = false
 vim.opt.runtimepath:prepend(vim.fn.fnamemodify(debug.getinfo(1, 'S').source:sub(2), ':p:h'))
 vim.g.mapleader = ' '
