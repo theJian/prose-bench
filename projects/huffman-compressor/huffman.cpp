@@ -1,3 +1,6 @@
+// main reads a source file and writes the codebook used by the Python
+// compressor and decompressor. Each row contains a symbol, one space, and
+// its code. A row like "  010" assigns 010 to the space character.
 #include <iostream>
 #include <fstream>
 #include <unordered_map>
@@ -29,6 +32,9 @@ void printCodes(Node *root, string str, unordered_map<char, string> &huffmanCode
         huffmanCodes[root->symbol] = str;
     }
 }
+// Read input line by line, counting letters and whitespace in uppercase.
+// getline consumes the newline delimiters, so they never enter the codebook.
+// Return a symbol-to-code map. The input must contain a countable symbol.
 unordered_map<char, string> generateHuffmanCodes(istream &input) {
     unordered_map<char, unsigned> freq;
     string line;
@@ -44,6 +50,10 @@ unordered_map<char, string> generateHuffmanCodes(istream &input) {
     for (const auto &pair : freq) {
         pq.push(new Node(pair.first, pair.second));
     }
+    // Each code is the path from the root to a leaf, with 0 for a left edge
+    // and 1 for a right edge. A merge adds one edge to every path in the two
+    // subtrees. Merge the two lowest total frequencies first so those extra
+    // bits initially apply to the fewest symbol occurrences.
     while (pq.size() > 1) {
         Node *left = pq.top();
         pq.pop();
@@ -59,6 +69,7 @@ unordered_map<char, string> generateHuffmanCodes(istream &input) {
     Node *root = pq.top();
     unordered_map<char, string> huffmanCodes;
     queue<pair<Node *, string>> q;
+    // A tree with one symbol has a leaf at the root and assigns it an empty code.
     q.push({root, ""});
     while (!q.empty()) {
         Node *current = q.front().first;

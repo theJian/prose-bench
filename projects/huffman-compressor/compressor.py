@@ -1,8 +1,16 @@
+# The command-line prompts collect the source text, an existing codebook, and
+# the destination for the encoded text. huffman.cpp generates the codebook.
 import math
+
+
+# Trim leading and trailing whitespace from ifile, then encode letters and
+# whitespace whose uppercase forms appear in codes. Replace ofile with a
+# single string of 0 and 1 characters and print the entropy difference.
 def compress(ifile, codes, ofile):
     symbol_codes = {}
     with open(codes, 'r') as f:
         for line in f:
+            # Split at the last space so a row like '  010' keeps its space symbol.
             last_space_index = line.rfind(' ')
             if last_space_index != -1:
                 symbol = line[:last_space_index]
@@ -20,6 +28,9 @@ def compress(ifile, codes, ofile):
     with open(ofile, 'w') as f:
         f.write(compressed)
     entropy(itext,compressed)
+
+
+# Print the difference in Shannon entropy per character between a and b.
 def entropy(a,b):
     D = {}
     E = {}
