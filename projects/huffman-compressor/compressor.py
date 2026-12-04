@@ -1,21 +1,24 @@
-"""Encode text with the codebook saved by the C++ generator.
+"""Encode text with a Huffman code table from `huffman.cpp`.
 
-Run this script to call `compress` and save a bit string for `decompressor.py`.
-Both scripts use the same codebook.
+Run this script to call `compress` with the source text, code table and output
+file paths. `decompressor.py` needs the output file and the same code table to
+read the encoded symbols.
 """
 
 import math
 def compress(ifile, codes, ofile):
-    """Encode the supported subset of the trimmed, uppercased text in `ifile`.
+    """Encode the trimmed text at `ifile` with the code table at `codes`.
 
-    Use the existing codebook at `codes` and replace `ofile` with the codes
-    joined as text bits. Print the difference in entropy per character for
-    the trimmed input and the output bits.
+    Keep letters and whitespace that have table entries after uppercasing.
+
+    Replace `ofile` with the concatenated codes as plain text `0` and `1`
+    characters. Print the difference in Shannon entropy between the trimmed
+    source text and the encoded text.
     """
     symbol_codes = {}
     with open(codes, 'r') as f:
         for line in f:
-            # Splitting at the last space preserves a space as the symbol.
+            # Split at the last space so the symbol itself can be a space.
             last_space_index = line.rfind(' ')
             if last_space_index != -1:
                 symbol = line[:last_space_index]
@@ -34,7 +37,7 @@ def compress(ifile, codes, ofile):
         f.write(compressed)
     entropy(itext,compressed)
 def entropy(a,b):
-    """Print the character entropy of `a` minus that of `b` in bits per character."""
+    """Print the Shannon entropy per character of `a` minus that of `b`."""
     D = {}
     E = {}
     for i in a:

@@ -6,24 +6,26 @@ import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.net.Socket;
 
-/** Handles a single client connection for the TCP echo server. */
+/**
+ * Handles one echo session. The listener in {@link Main} supplies the connected
+ * socket and calls {@link #start()}. The worker reads and writes on that socket
+ * and closes it when the session ends.
+ */
 public class ServerThread extends Thread {
     private Socket socket;
 
     /**
-     * Creates a worker that owns the supplied socket. Call {@link #start()}
-     * to serve the client on a separate thread.
+     * Creates a worker for an accepted connection.
      *
-     * @param socket the accepted client connection, which the worker closes
+     * @param socket connected socket that the worker takes ownership of
      */
     public ServerThread(Socket socket) {
         this.socket = socket;
     }
 
     /**
-     * Echoes each line to the client. Receiving {@code exit} in any letter case
-     * ends the session without an echo. The worker closes the socket when this
-     * method exits, including after an I/O error.
+     * Reads lines from the client and echoes them on the same socket. A line
+     * that lowercases to {@code exit} ends the session without a reply.
      */
     @Override
     public void run() {
