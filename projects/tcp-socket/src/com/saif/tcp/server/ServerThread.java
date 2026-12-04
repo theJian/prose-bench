@@ -6,20 +6,25 @@ import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.net.Socket;
 
-/**
- * Handle one connection to the TCP echo server. Each request and reply is a line
- * of text. The worker echoes the original line unless it reads a line that
- * lowercases to {@code exit}, which ends the session without a reply.
- */
+/** Handles a single client connection for the TCP echo server. */
 public class ServerThread extends Thread {
     private Socket socket;
 
-    /** Take ownership of an accepted socket and close it when the worker exits. */
+    /**
+     * Creates a worker that owns the supplied socket. Call {@link #start()}
+     * to serve the client on a separate thread.
+     *
+     * @param socket the accepted client connection, which the worker closes
+     */
     public ServerThread(Socket socket) {
         this.socket = socket;
     }
 
-    /** Read and echo lines on the assigned connection, closing the socket on return. */
+    /**
+     * Echoes each line to the client. Receiving {@code exit} in any letter case
+     * ends the session without an echo. The worker closes the socket when this
+     * method exits, including after an I/O error.
+     */
     @Override
     public void run() {
         try {
@@ -33,8 +38,6 @@ public class ServerThread extends Thread {
                 if (inputString != null && inputString.toLowerCase().equals("exit")) {
                     break;
                 }
-                // At end of stream, `readLine()` keeps returning `null`, so this
-                // loop keeps passing `null` to `println()`.
                 output.println(inputString);
             }
         } catch (IOException e) {

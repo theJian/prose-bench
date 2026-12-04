@@ -1,4 +1,8 @@
-/** Serve the case converter page and its assets. The browser performs the conversion. */
+/**
+ * @file Serves the uppercase converter when started with `npm start`.
+ * Express delivers the page and its assets. The browser converts the text locally.
+ */
+
 const http = require('http');
 const express = require('express');
 const path = require('path');
@@ -7,7 +11,7 @@ const app = express();
 app.use(express.json());
 app.use(express.static("express"));
 
-// Serve the page for requests that the static middleware leaves unhandled.
+// Serve the converter page for requests that fall through static file handling.
 app.use('/', function(req, res) {
     res.sendFile(path.join(__dirname + '/express/index.html'));
 

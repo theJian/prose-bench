@@ -3,13 +3,15 @@ package com.saif.tcp.server;
 import java.io.IOException;
 import java.net.ServerSocket;
 
-/**
- * TCP listener for the echo server. It hands each accepted socket to a worker
- * so it can keep accepting connections while workers exchange lines with clients.
- */
+/** Entry point for the TCP echo server. */
 public class Main {
 
-    /** Listen for connections on port 5000 until a listener I/O error occurs. */
+    /**
+     * Listens on port 5000 and hands each accepted connection to its own
+     * {@link ServerThread}, which handles the client while this loop accepts others.
+     *
+     * @param args unused command-line arguments
+     */
     public static void main(String[] args) {
         try (ServerSocket serverSocket = new ServerSocket(5000)) {
             while (true) {

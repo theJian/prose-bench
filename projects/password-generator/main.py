@@ -1,9 +1,4 @@
-"""Display generated passwords in a Tkinter window.
-
-The checkboxes hold the selected character groups. Each toggle calls
-`get_password` to pass the current selection to `PasswordGenerator` and
-display the result in the label.
-"""
+"""Run the Tkinter password generator with one checkbox per character set."""
 
 import tkinter as tk
 from password_generator import PasswordGenerator
@@ -16,7 +11,7 @@ l = tk.Label(window, bg='white', width=60, text='Click on Generate to generate a
 l.pack()
 
 def get_password():
-    """Refresh the label using the current checkbox selections."""
+    """Pass the current checkbox values to `PasswordGenerator` and show its result."""
     display_text = PasswordGenerator().generate_random_password(lowercase=lowercase_check.get(), uppercase=uppercase_check.get(),
                                                                 digits=digit_check.get(), special_characters=special_check.get())
     l.config(text=display_text)
