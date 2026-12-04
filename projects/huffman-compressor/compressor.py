@@ -1,24 +1,23 @@
-"""Encode text with a Huffman code table from `huffman.cpp`.
+"""Encode text with the Huffman codebook produced by `huffman.cpp`.
 
-Run this script to call `compress` with the source text, code table and output
-file paths. `decompressor.py` needs the output file and the same code table to
-read the encoded symbols.
+The command line prompts for the source, codebook, and output paths and
+passes them to `compress`. The output is a string of `0` and `1` characters
+that `decompressor.py` reads with the same codebook.
 """
 
 import math
 def compress(ifile, codes, ofile):
-    """Encode the trimmed text at `ifile` with the code table at `codes`.
+    """Read text from `ifile` and write its Huffman codes to `ofile`.
 
-    Keep letters and whitespace that have table entries after uppercasing.
-
-    Replace `ofile` with the concatenated codes as plain text `0` and `1`
-    characters. Print the difference in Shannon entropy between the trimmed
-    source text and the encoded text.
+    After stripping surrounding whitespace, encode letters and whitespace
+    whose uppercase forms are present in the codebook at `codes`. Replace
+    `ofile` with their concatenated codes and print the entropy difference
+    between the stripped input and the encoded output.
     """
     symbol_codes = {}
     with open(codes, 'r') as f:
         for line in f:
-            # Split at the last space so the symbol itself can be a space.
+            # The last space is the separator even when the symbol is a space.
             last_space_index = line.rfind(' ')
             if last_space_index != -1:
                 symbol = line[:last_space_index]
@@ -37,7 +36,11 @@ def compress(ifile, codes, ofile):
         f.write(compressed)
     entropy(itext,compressed)
 def entropy(a,b):
-    """Print the Shannon entropy per character of `a` minus that of `b`."""
+    """Print the difference in Shannon entropy per character of `a` and `b`.
+
+    Use each string's observed character frequencies and subtract the
+    entropy of `b` from that of `a`. An empty string contributes zero.
+    """
     D = {}
     E = {}
     for i in a:

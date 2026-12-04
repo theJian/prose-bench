@@ -10,15 +10,20 @@ import java.util.Scanner;
 
 /**
  * Console client for the TCP echo server. Run {@link #main(String[])} to send
- * lines from standard input and print the server's replies.
+ * one line at a time and display the server's reply before sending another.
  */
 public class Main {
 
     /**
-     * Connects to {@code localhost:5000} with a five-second socket read timeout.
-     * The client reads a reply after sending each line. If the line lowercases
-     * to {@code exit}, the server closes the connection without a reply, so the
-     * client closes its socket as soon as it sends that line.
+     * Connects to {@code localhost:5000}, reads lines from standard input, and
+     * prints each echo to standard output. A line that lowercases to {@code exit}
+     * is sent to the server, then the client closes the connection without
+     * waiting for a reply.
+     *
+     * <p>Socket reads time out after five seconds. A timeout or other I/O
+     * exception ends the session and prints a message to standard output.
+     *
+     * @param args unused command-line arguments
      */
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);

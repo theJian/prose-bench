@@ -1,13 +1,17 @@
-/// Builds the Huffman code table used by `compressor.py` and `decompressor.py`.
-/// Run `main` with a source text file and a destination for the table. Pass
-/// that same table to both Python scripts so they agree on each symbol's code.
-///
-/// Each row contains one symbol, one separating space, and a string of bits.
-/// This example row assigns `0` to the space character. The bars mark the row
-/// boundaries. The first space is the symbol and the second is the separator.
-///
-///     |  0|
-
+/**
+ * Build the Huffman codebook used by `compressor.py` and `decompressor.py`.
+ * `main` prompts for the source and codebook paths and writes the mapping
+ * from `generateHuffmanCodes` to the codebook and standard output.
+ *
+ * Each codebook line contains one symbol, a space separator, and the code
+ * as text. Here are two example rows, with `|` marking their boundaries.
+ *
+ *     |A 10|
+ *     |  01|
+ *
+ * In the second row, the first space is the symbol and the second is the
+ * separator. Both Python scripts split each row at its last space.
+ */
 #include <iostream>
 #include <fstream>
 #include <unordered_map>
@@ -29,8 +33,10 @@ struct comp{
     }
 };
 
-/// Add the leaf codes below `root` to `huffmanCodes`, starting with `str` as
-/// the code prefix at `root`.
+/**
+ * Record the leaf codes below `root` in `huffmanCodes`, starting with `str`
+ * as the path to `root`. A null `root` leaves the map unchanged.
+ */
 void printCodes(Node *root, string str, unordered_map<char, string> &huffmanCodes){
     if (!root){
         return;
@@ -41,19 +47,20 @@ void printCodes(Node *root, string str, unordered_map<char, string> &huffmanCode
         huffmanCodes[root->symbol] = str;
     }
 }
-/// Read `input` to exhaustion, count letters in uppercase and whitespace
-/// within each line, and return a code for each counted symbol. The input
-/// must contain at least one symbol to count.
-///
-/// Each symbol sits at a leaf. Its code is the path from the root, with `0`
-/// for a left branch and `1` for a right branch. A lone symbol occupies the
-/// root and has an empty code. The encoder writes zero bits per occurrence,
-/// which loses the occurrence count.
-///
-/// Start with a leaf for each counted symbol. Repeatedly make the two trees
-/// with the lowest total counts siblings under a new parent. Each merge adds
-/// one bit to the paths of both trees, so merging the least frequent groups
-/// first minimizes the total number of bits weighted by the symbol counts.
+/**
+ * Consume `input` and return a map from each retained symbol to its bit
+ * string. Count letters as uppercase, include whitespace within each line,
+ * and omit line delimiters and other characters. The stream must contain at
+ * least one retained symbol.
+ *
+ * Each symbol is a leaf. Its code is the path from the root, with `0` for
+ * left branches and `1` for right branches. A single leaf at the root has
+ * an empty code.
+ *
+ * Build the tree by repeatedly merging the two least frequent subtrees.
+ * Their parent goes back into the queue with their combined frequency, so
+ * low-frequency branches can merge again and end up deeper in the tree.
+ */
 unordered_map<char, string> generateHuffmanCodes(istream &input) {
     unordered_map<char, unsigned> freq;
     string line;
