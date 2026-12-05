@@ -9,11 +9,11 @@ Read the implementation, declarations, relevant callers, and tests. Preserve exi
 
 For declarations beyond modules and public APIs, add a comment when the declaration leaves a reader’s question about purpose or behavior unanswered. For example, a global flag may need a comment explaining when it is cleared.
 
-### Choose the right comment form
+## Choose the right comment form
 
 Choose a plain comment, docstring, or documentation comment according to the context and the language or project’s conventions. Use sections or tags when they fit those conventions and help readers find what they need.
 
-### Match depth to the reader's question
+## Match depth to the reader's question
 
 If one sentence answers the reader's question, stop there. Add detail when the reader needs it to use or change the code correctly. A simple limit check may need a sentence explaining which file format imposes the limit. A longer workflow may need several sentences connecting a decision in one stage to its effect in another.
 
@@ -28,7 +28,7 @@ For an algorithm, handoff, or stateful interaction that needs more explanation, 
 
 At a handoff, name what one stage produces and how the next uses it. When an algorithm builds a structure and then reads it, explain how the finished structure gives the result before discussing how construction choices affect that result. Explain edge cases by applying the same rule when possible.
 
-### Organize comments for readability
+## Organize comments for readability
 
 Introduce each concept before relying on it. When explaining a sequence, describe the stages in the order they occur. Use paragraphs for distinct ideas, lists for parallel items, and backticks for identifiers in prose, including parameters, variables, functions, and types. Label the steps and handoffs in diagrams.
 
