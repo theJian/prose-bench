@@ -6,13 +6,23 @@ import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.net.Socket;
 
+/** Handles one client's echo session on a dedicated thread. */
 public class ServerThread extends Thread {
     private Socket socket;
 
+    /**
+     * Prepares a session for the listener to launch with {@link #start()}.
+     *
+     * @param socket accepted client connection that this worker will close
+     */
     public ServerThread(Socket socket) {
         this.socket = socket;
     }
 
+    /**
+     * Echoes each received line until the client sends {@code exit} (ignoring
+     * case), then closes the socket without echoing the command.
+     */
     @Override
     public void run() {
         try {
@@ -26,6 +36,8 @@ public class ServerThread extends Thread {
                 if (inputString != null && inputString.toLowerCase().equals("exit")) {
                     break;
                 }
+                // At end of stream, readLine() returns null. This loop keeps
+                // trying to print "null" if the peer closes without sending exit.
                 output.println(inputString);
             }
         } catch (IOException e) {

@@ -1,3 +1,12 @@
+/// Build the Huffman code table used by compressor.py and decompressor.py.
+/// Each line contains a literal symbol, one space, its code, and a newline.
+/// For example, these rows assign codes to A and the space character:
+///
+///     A 0
+///       1
+///
+/// The second row starts with two spaces. The first is the symbol and the
+/// second separates it from its code.
 #include <iostream>
 #include <fstream>
 #include <unordered_map>
@@ -19,6 +28,8 @@ struct comp{
     }
 };
 
+/// Add the leaf codes beneath `root` to `huffmanCodes`, using `str` as the
+/// path already taken to reach `root`. A null subtree contributes no codes.
 void printCodes(Node *root, string str, unordered_map<char, string> &huffmanCodes){
     if (!root){
         return;
@@ -29,6 +40,17 @@ void printCodes(Node *root, string str, unordered_map<char, string> &huffmanCode
         huffmanCodes[root->symbol] = str;
     }
 }
+/// Read `input` to the end and return a code for each distinct symbol.
+/// Count letters in uppercase and retain whitespace within each line.
+/// The input must contain at least one such symbol.
+///
+/// Each symbol is a leaf in the finished tree. Its code traces the path
+/// from the root, with 0 for a left edge and 1 for a right edge. A lone
+/// symbol is itself the root, so its code is empty.
+///
+/// Each merge puts the two least frequent remaining subtrees one level
+/// deeper. Their combined count determines when they merge again. Choosing
+/// the smallest counts minimizes the total code length for the counted text.
 unordered_map<char, string> generateHuffmanCodes(istream &input) {
     unordered_map<char, unsigned> freq;
     string line;
@@ -77,6 +99,8 @@ unordered_map<char, string> generateHuffmanCodes(istream &input) {
     delete root;
     return huffmanCodes;
 }
+/// Prompt for input and output paths, replace the output file with the code
+/// table, and print the same table to standard output. Return zero on completion.
 int main(){
     string file;
     cout<<"Enter file name: ";

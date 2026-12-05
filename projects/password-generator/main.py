@@ -1,3 +1,8 @@
+"""Open the Tkinter password generator and run its event loop.
+
+Each checkbox calls `get_password` whenever its selection changes.
+"""
+
 import tkinter as tk
 from password_generator import PasswordGenerator
 
@@ -9,6 +14,7 @@ l = tk.Label(window, bg='white', width=60, text='Click on Generate to generate a
 l.pack()
 
 def get_password():
+    """Display a fresh password or the generator's error message for the current selection."""
     display_text = PasswordGenerator().generate_random_password(lowercase=lowercase_check.get(), uppercase=uppercase_check.get(),
                                                                 digits=digit_check.get(), special_characters=special_check.get())
     l.config(text=display_text)

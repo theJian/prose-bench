@@ -1,3 +1,6 @@
+--- Which-key lists the keys that can follow a mapping prefix in Neovim.
+--- `setup` installs buffer-local prefix mappings that call `show` when typing
+--- pauses. Use `refresh` after changing mappings and `disable` to remove hints.
 local M = {}
 local api, fn = vim.api, vim.fn
 local defaults = {
@@ -16,6 +19,8 @@ local function raw(lhs)
 	return vim.keycode(lhs)
 end
 
+-- Each step through the prefix tree consumes one encoded key. Keep a modifier
+-- marker with the following key, which can be a special key or a UTF-8 character.
 local function tokens(keys)
 	local result, i = {}, 1
 	while i <= #keys do
@@ -54,6 +59,7 @@ local function cancel()
 	if active and not active.cancelled then
 		active.cancelled = true
 		if active.reading then
+			-- Wake the blocked `getcharstr()` so `show` can finish cancellation.
 			api.nvim_feedkeys(raw '<Esc>', 'ni', false)
 		end
 	end
@@ -79,6 +85,10 @@ local function detach(buf, mapping_mode, only_key)
 	end
 end
 
+-- Following one child per key reaches the node for the typed prefix. Its
+-- children are the possible next keys, and its count includes every mapping
+-- at or below it. Buffer-local mappings replace globals with the same keys
+-- before insertion so the panel describes the mapping Neovim would use.
 local function build(buf, mapping_mode)
 	local maps = {}
 	for _, list in ipairs { api.nvim_get_keymap(mapping_mode), api.nvim_buf_get_keymap(buf, mapping_mode) } do
@@ -254,6 +264,8 @@ local function attach(buf, mapping_mode, index)
 	end
 end
 
+--- Rebuild the current buffer's mapping index and reinstall its prefix triggers.
+--- A refresh requested while reading or replaying keys waits until input settles.
 function M.refresh()
 	if not state.enabled then
 		return
@@ -282,6 +294,7 @@ local function request_refresh()
 	end
 	state.queued = true
 	local generation = state.generation
+	-- A callback queued before `disable` belongs to the previous configuration.
 	vim.schedule(function()
 		if state.generation == generation then
 			state.queued = false
@@ -291,16 +304,24 @@ local function request_refresh()
 end
 
 replay = function(active)
+	-- Remove our trigger before feeding the keys back with remapping enabled.
+	-- `SafeState` rebuilds it once Neovim has processed the replay.
 	detach(active.buf, active.mode, tokens(active.prefix)[1])
 	state.replaying = true
 	local context = (active.register ~= '"' and '"' .. active.register or '')
 	if active.register == '=' then
+		-- An empty expression prompt reuses the previous expression.
 		context = context .. raw '<CR>'
 	end
 	context = context .. (active.count > 0 and tostring(active.count) or '')
 	api.nvim_feedkeys((active.temporary and raw '<C-o>' or '') .. context .. active.prefix, 'mi', false)
 end
 
+--- Read continuations of `prefix` (Neovim key notation) in the current buffer.
+--- Queued keys advance the prefix immediately. When input runs out, show the
+--- available continuations and wait. At an exact mapping or an unknown prefix,
+--- replay the keys with the saved register and count so Neovim resolves them.
+--- Escape and Ctrl-C cancel the lookup.
 function M.show(prefix)
 	local mapping_mode = mode()
 	if not state.enabled or state.active or not vim.tbl_contains(state.opts.modes, mapping_mode) then
@@ -367,6 +388,8 @@ function M.show(prefix)
 	end
 end
 
+--- Cancel any open lookup and remove the panel, autocommands and prefix
+--- mappings still owned by which-key. A user replacement keeps its binding.
 function M.disable()
 	cancel()
 	for buf in pairs(state.caches) do
@@ -381,6 +404,13 @@ function M.disable()
 	state = { caches = {}, generation = state.generation + 1 }
 end
 
+--- Enable hints in the current buffer and refresh them on events such as
+--- buffer entry and LSP attachment. Calling `setup` again replaces the configuration.
+--- The optional `opts` table overrides `defaults` above. Its `modes` list
+--- accepts normal (`n`) and visual (`x`) modes, and `groups` maps prefixes in
+--- key notation to display names. `max_height` includes the title row.
+--- `min_column_width` sets the target width in screen cells. `page_down` and
+--- `page_up` turn pages when their keys are free at the current prefix.
 function M.setup(opts)
 	M.disable()
 	state.opts = vim.tbl_deep_extend('force', defaults, opts or {})
