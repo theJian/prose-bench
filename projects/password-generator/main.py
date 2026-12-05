@@ -1,3 +1,5 @@
+"""Open the password generator window and refresh its output via `get_password`."""
+
 import tkinter as tk
 from password_generator import PasswordGenerator
 
@@ -9,6 +11,7 @@ l = tk.Label(window, bg='white', width=60, text='Click on Generate to generate a
 l.pack()
 
 def get_password():
+    """Read the checkboxes after a toggle and display the new password or error."""
     display_text = PasswordGenerator().generate_random_password(lowercase=lowercase_check.get(), uppercase=uppercase_check.get(),
                                                                 digits=digit_check.get(), special_characters=special_check.get())
     l.config(text=display_text)

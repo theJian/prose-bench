@@ -6,13 +6,25 @@ import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.net.Socket;
 
+/** Handles the echo protocol for one client connection. */
 public class ServerThread extends Thread {
     private Socket socket;
 
+    /**
+     * Creates a worker for an accepted connection. Call {@link #start()} to
+     * begin reading from the client on a separate thread.
+     *
+     * @param socket connected client socket that this worker will close
+     */
     public ServerThread(Socket socket) {
         this.socket = socket;
     }
 
+    /**
+     * Echoes each received line with a line terminator. A line equal to
+     * {@code exit} (ignoring case) ends the loop without a reply.
+     * The worker closes the socket when the loop ends or an I/O error occurs.
+     */
     @Override
     public void run() {
         try {
@@ -26,6 +38,8 @@ public class ServerThread extends Thread {
                 if (inputString != null && inputString.toLowerCase().equals("exit")) {
                     break;
                 }
+                // At end of stream, readLine() returns null. This loop continues
+                // and println(String) writes the literal text "null".
                 output.println(inputString);
             }
         } catch (IOException e) {

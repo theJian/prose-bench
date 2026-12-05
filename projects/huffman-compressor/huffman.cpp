@@ -1,3 +1,9 @@
+/** @file
+ * Build a Huffman code table with `generateHuffmanCodes`. The command-line
+ * program writes the table for the Python encoder and decoder. Each line
+ * contains the literal symbol, one separating space, and its code digits.
+ * A space symbol therefore occupies the first of two consecutive spaces.
+ */
 #include <iostream>
 #include <fstream>
 #include <unordered_map>
@@ -13,12 +19,15 @@ struct Node{
     Node(char symbol, unsigned freq) : symbol(symbol), freq(freq), left(nullptr), right(nullptr) {}
 };
 
+// Give the least frequent subtree priority when choosing the next pair to merge.
 struct comp{
     bool operator()(Node *l, Node *r){
         return l->freq > r->freq;
     }
 };
 
+// Record the leaves below `root` in `huffmanCodes`, extending the path prefix
+// `str` with a zero for each left edge and a one for each right edge.
 void printCodes(Node *root, string str, unordered_map<char, string> &huffmanCodes){
     if (!root){
         return;
@@ -29,6 +38,19 @@ void printCodes(Node *root, string str, unordered_map<char, string> &huffmanCode
         huffmanCodes[root->symbol] = str;
     }
 }
+
+/** Read `input` through EOF and return a codeword for each distinct symbol.
+ * Count letters in uppercase and retain whitespace within each line. The
+ * input must contain at least one counted symbol.
+ *
+ * Each symbol is a leaf. Its path from the root gives its codeword, with
+ * zero for a left edge and one for a right edge. A lone leaf has an empty
+ * codeword because its path has no edges.
+ *
+ * Merging the two lightest subtrees at each step minimizes the total number
+ * of digits needed for the observed frequencies. The final traversal carries
+ * the path to each node and records it when it reaches a leaf.
+ */
 unordered_map<char, string> generateHuffmanCodes(istream &input) {
     unordered_map<char, unsigned> freq;
     string line;
@@ -77,6 +99,8 @@ unordered_map<char, string> generateHuffmanCodes(istream &input) {
     delete root;
     return huffmanCodes;
 }
+
+// Prompt for input and table filenames, then write the codes to stdout and the table file.
 int main(){
     string file;
     cout<<"Enter file name: ";

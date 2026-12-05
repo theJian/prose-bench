@@ -1,4 +1,17 @@
+"""Recover symbols from a Huffman digit stream with `decompress`.
+
+Use the same table that encoded the stream. Each table line contains a
+literal symbol, a separating space, and its codeword.
+"""
+
+
 def decompress(ifile, codes,ofile):
+    """Decode the first line of `ifile` using the table in `codes` and overwrite `ofile`.
+
+    Huffman codewords are prefix-free, so the first complete match identifies
+    a symbol. Decoding the next symbol starts at the following digit.
+    Any unmatched suffix contributes no output.
+    """
     symbol_codes = {}
     with open(codes, 'r') as f:
         for line in f:
@@ -18,6 +31,7 @@ def decompress(ifile, codes,ofile):
             current = ''
     with open(ofile, 'w') as f:
         f.write(decompressed)
+
 
 ifile = input("Enter your input (compressed) filename: ")
 codes = input("Enter the filename where you have saved your codes: ")

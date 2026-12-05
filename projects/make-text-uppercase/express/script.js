@@ -1,4 +1,7 @@
+/** @file Connects the converter page's Submit button to `changeUpper()`. */
+
+/** Replaces the text in the `entry` textarea with its uppercase equivalent. */
 function changeUpper() {
-    let input = document.getElementById("entry").value;
-    document.getElementById("entry").value = input.toUpperCase();
+    const entry = document.getElementById("entry");
+    entry.value = entry.value.toUpperCase();
 }
